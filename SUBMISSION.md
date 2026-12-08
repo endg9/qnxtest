@@ -1,8 +1,9 @@
 # qnxtest — Devpost Submission Draft
 
-> Status: DRAFT for yz to paste into Devpost. Video is NOT recorded yet
-> (planned 13 Dec 2026, real terminal recording < 3 min). Do not submit
-> before the video URL is added.
+> Status: DRAFT for yz to paste into Devpost. Video RECORDED 9 Dec 2026
+> (real terminal recording, 100.5 s < 3 min, file
+> `~/workspace/hackathons/qnx/qnxtest-demo.mp4`). Do not submit before
+> yz uploads it to YouTube (public) and pastes the URL below.
 
 ## Category
 
@@ -14,7 +15,7 @@ passing in the example tests.
 ## Project URL
 
 - Repository: <https://github.com/endg9/qnxtest> (public, MIT)
-- Demo video: _(YouTube URL — to be added after recording, 13 Dec)_
+- Demo video: _(YouTube URL — yz to upload qnxtest-demo.mp4 and paste URL here)_
 
 ## Title
 
@@ -71,8 +72,10 @@ as TAP `SKIP` with an explicit reason
   consistency, basic secpol sanity, `#ifdef __QNX__` guard scan.
   Text + JSON reports.
 - `run` — build → image → boot → execute → parse TAP from serial →
-  JUnit XML → exit code is the verdict. Backends: `sim` (verified
-  end to end in CI) and `qemu` (implemented; needs SDP to verify E2E).
+  JUnit XML → exit code is the verdict. Backends: `sim` (verified end
+  to end locally from a clean checkout; GitHub Actions CI is blocked
+  by a billing lock on the account) and `qemu` (implemented; needs
+  SDP to verify E2E).
 
 ## Proof of QNX connection (for judges)
 
@@ -114,28 +117,33 @@ then `python3 -m qnxtest run --backend qemu demo`.
 
 | Backend | Status |
 |---|---|
-| `sim` | Verified end to end in CI (GitHub Actions, no SDP). |
+| `sim` | Verified end to end locally from a clean checkout (no SDP).
+GitHub Actions CI has not run yet — blocked by a billing lock on the
+account. |
 | `qemu` | Implemented, **not yet verified end to end** — the myQNX
 account is signed in, but it has no SDP 8.0 licence yet (License
 Manager shows no products deployed), so there is no SDP to install.
 Code path is complete; verification needs the free licence requested
 at <https://www.qnx.com/getqnx>, then the SDP 8.0 install. |
 
-## Video plan (13 Dec)
+## Video — RECORDED 9 Dec 2026
 
-- Real terminal recording (no AI video), < 3 minutes, no copyrighted
-  music.
+- Real terminal recording (no AI video), **100.5 s** (< 3 minutes), no
+  copyrighted music. File: `~/workspace/hackathons/qnx/qnxtest-demo.mp4`
+  (1280x720, H.264, SHA-256
+  `b6a7fb9fc0112c28f6bfb757cab4ca90b46e782f9b2a155483de596d1cedbe62`).
 - Shows: `doctor` (missing SDP reported honestly) → `init` →
-  `check` → `run --backend sim` (TAP + JUnit) → unit tests.
-- Suggested title: "qnxtest — On-Target Test Harness for QNX 8.0
+  `check` → `run --backend sim` (TAP + JUnit) → unit tests 22/22.
+- Title + description + tags ready in `~/workspace/hackathons/qnx/VIDEO.md`.
+- Title: "qnxtest — On-Target Test Harness for QNX 8.0
   (QNX Global Hackathon)"
-- Suggested tags: QNX, QNX 8.0, QNX SDP, test harness, TAP, JUnit,
+- Tags: QNX, QNX 8.0, QNX SDP, test harness, TAP, JUnit,
   QEMU, embedded testing, CI
 
 ## Steps left for yz (submit on Devpost)
 
-1. Record + upload the demo video to YouTube (public), paste the URL
-   above.
+1. Upload `qnxtest-demo.mp4` to YouTube (public), paste the URL
+   above (title/description/tags in `~/workspace/hackathons/qnx/VIDEO.md`).
 2. (Optional but recommended) Request the free SDP 8.0 licence at
    <https://www.qnx.com/getqnx> — the myQNX account is already
    signed in (Endang Rusli), but it has no licence yet (License
@@ -163,4 +171,3 @@ at <https://www.qnx.com/getqnx>, then the SDP 8.0 install. |
   `python3 -m qnxtest run --backend qemu examples/demo` can run.
   Everything else in this package is proven and reproducible without
   it.
-- Demo video — not recorded yet (13 Dec).
