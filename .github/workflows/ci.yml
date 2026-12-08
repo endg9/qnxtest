@@ -19,8 +19,7 @@ jobs:
         run: |
           python3 -m qnxtest doctor || true   # SDP/QEMU missing in CI: expected
           python3 -m qnxtest init demo
-          cd demo
-          python3 -m qnxtest check
-          python3 -m qnxtest check --json
-          python3 -m qnxtest run --backend sim
-          python3 -c "import xml.etree.ElementTree as ET; ET.parse('junit.xml'); print('JUnit XML valid')"
+          python3 -m qnxtest check demo
+          python3 -m qnxtest check demo --json
+          python3 -m qnxtest run --backend sim demo
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('demo/junit.xml'); print('JUnit XML valid')"
