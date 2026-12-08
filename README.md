@@ -232,7 +232,8 @@ python3 -m qnxtest run --backend qemu demo --timeout 120
 - `qemu`: builds the image with `mkifs demo.build output/ifs.bin`
   (multiboot image), boots it with
   `qemu-system-x86_64 -smp 2 --cpu max -m 512M -kernel output/ifs.bin
-  -nographic -serial mon:stdio`, reads TAP from the serial console,
+  -nographic -serial mon:stdio -monitor none -display none`, reads TAP
+  from the serial console,
   and kills QEMU on timeout.
 - Parses TAP, writes `junit.xml` (and `serial.log` for `qemu`) into
   the project directory, prints a summary.
@@ -277,7 +278,7 @@ XML. No SDP is needed.
 ## Development
 
 ```sh
-python3 -m unittest discover -s tests -v   # 22 unit tests, stdlib only
+python3 -m unittest discover -s tests -v   # 26 unit tests, stdlib only
 ```
 
 ## License

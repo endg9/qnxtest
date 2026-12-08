@@ -142,7 +142,7 @@ skipped="0" errors="0"`. |
   (1280x720, H.264, SHA-256
   `b6a7fb9fc0112c28f6bfb757cab4ca90b46e782f9b2a155483de596d1cedbe62`).
 - Shows: `doctor` (missing SDP reported honestly) → `init` →
-  `check` → `run --backend sim` (TAP + JUnit) → unit tests 22/22.
+  `check` → `run --backend sim` (TAP + JUnit) → unit tests 26/26.
 - Title + description + tags ready in `~/workspace/hackathons/qnx/VIDEO.md`.
 - Title: "qnxtest — On-Target Test Harness for QNX 8.0
   (QNX Global Hackathon)"

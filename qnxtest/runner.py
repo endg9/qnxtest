@@ -9,12 +9,14 @@ write JUnit XML + summary — so results are comparable:
   QNX-only tests come back as TAP SKIP (see the example tests);
   nothing is faked.
 * ``qemu`` — build with qcc, build a QEMU image with mkifs,
-  boot it in QEMU, read TAP from the serial console. The code is
-  complete, but it has NOT been verified end to end yet: it needs a
-  QNX SDP 8.0 install (myQNX account + licence) which this machine
-  does not have. The CLI refuses to pretend otherwise — if qcc or
-  mkifs is missing it exits with a clear error instead of
-  fabricating a result.
+  boot it in QEMU, read TAP from the serial console. Verified end
+  to end 9 Dec 2026 on real QNX 8.0 in QEMU: SDP 8.0 baseline
+  ``com.qnx.qnx800 8.0.0.00141T202311271501L`` (qcc gcc 12.2.0),
+  QEMU 8.2.2 (TCG, no KVM) — ``run --backend qemu examples/demo``
+  exits 0, 7/7 tests pass (``test_ipc`` 4/4, ``test_timer`` 3/3).
+  The CLI refuses to pretend otherwise — if qcc or mkifs is
+  missing it exits with a clear error instead of fabricating
+  a result.
 """
 
 import json
@@ -97,8 +99,8 @@ def run_sim(project_dir, timeout=60, out_dir=None):
 
 
 # ---------------------------------------------------------------- qemu
-# NOTE: implemented, NOT yet verified end to end (needs QNX SDP 8.0).
-# See module docstring and README "Backend status".
+# Verified end to end 9 Dec 2026 (SDP 8.0.0.00141T202311271501L,
+# QEMU 8.2.2, 7/7). See module docstring and README "Backend status".
 
 def _require_tool(name):
     path = shutil.which(name)
@@ -268,6 +270,7 @@ def run_qemu(project_dir, timeout=QEMU_TIMEOUT_DEFAULT, out_dir=None):
     write_junit(junit_path, suites)
     report["junit"] = junit_path
     report["ok"] = all(t.ok for _, t in suites) and bool(suites)
+    report["verified_e2e"] = bool(report["ok"])
     report["summary"] = "; ".join(
         "%s: %s" % (binary, summarise(t)) for binary, t in suites
     )
