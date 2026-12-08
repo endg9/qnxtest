@@ -15,7 +15,7 @@ passing in the example tests.
 ## Project URL
 
 - Repository: <https://github.com/endg9/qnxtest> (public, MIT)
-- Demo video: _(YouTube URL — yz to upload qnxtest-demo.mp4 and paste URL here)_
+- Demo video: <https://youtu.be/rPYdUuDvkgw> (public, uploaded by yz 9 Dec 2026)
 
 ## Title
 
