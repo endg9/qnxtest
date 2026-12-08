@@ -5,11 +5,11 @@ simulation when no SDP is available — and produces a CI verdict:
 TAP output, a JUnit XML report, and an exit code that means pass/fail.
 
 ```sh
-qnxtest init demo                 # scaffold a QNX test project
-cd demo
-qnxtest check                     # offline static checks, no SDP needed
-qnxtest run --backend sim         # host simulation (gcc, no SDP needed)
-qnxtest run --backend qemu        # real QNX 8.0 target in QEMU (needs SDP)
+# Run from the repository root — no installation needed.
+python3 -m qnxtest init demo                 # scaffold a QNX test project
+python3 -m qnxtest check demo                # offline static checks, no SDP needed
+python3 -m qnxtest run --backend sim demo    # host simulation (gcc, no SDP needed)
+python3 -m qnxtest run --backend qemu demo   # real QNX 8.0 target in QEMU (needs SDP)
 ```
 
 ## Why qnxtest?
@@ -80,11 +80,13 @@ The SDP needs a free myQNX account and licence (about 10 minutes):
    <https://www.qnx.com/getqnx>
 2. Install QNX Software Center, then install SDP 8.0 (~6.4 GB)
 3. `source ~/qnx800/qnxsdp-env.sh` (sets `QNX_HOST` / `QNX_TARGET`)
-4. `qnxtest doctor` should now report everything `OK`
+4. `python3 -m qnxtest doctor` should now report everything `OK`
 
 ## Install
 
-No installation step is required — clone and run:
+No installation is required. Clone the repo and run the tool with
+`python3 -m qnxtest` from the repository root — it is
+standard-library-only, so there is nothing to install:
 
 ```sh
 git clone https://github.com/endg9/qnxtest.git
@@ -92,7 +94,8 @@ cd qnxtest
 python3 -m qnxtest --help
 ```
 
-Optional: install the `qnxtest` command on your PATH:
+Optional: put the `qnxtest` command on your PATH (then it also works
+from inside a project directory, e.g. `cd demo && qnxtest check`):
 
 ```sh
 pip install .
@@ -101,11 +104,15 @@ qnxtest --help
 
 ## Quickstart
 
+Run these from the repository root — no `pip install` needed. The
+project directory is passed as an argument, so do not `cd` into it:
+`python3 -m qnxtest` only resolves from the repository root unless
+the optional install above was done.
+
 ```sh
-qnxtest init demo
-cd demo
-qnxtest check
-qnxtest run --backend sim
+python3 -m qnxtest init demo
+python3 -m qnxtest check demo
+python3 -m qnxtest run --backend sim demo
 ```
 
 Example output (`run --backend sim`):
@@ -126,10 +133,10 @@ the `SKIP` lines become `ok` results from QNX itself.
 
 ## Commands
 
-### `qnxtest doctor`
+### `python3 -m qnxtest doctor`
 
 ```sh
-qnxtest doctor
+python3 -m qnxtest doctor
 ```
 
 ```text
@@ -151,10 +158,10 @@ the qemu backend needs the QNX SDP 8.0 (qcc, mkqnximage) and QEMU.
 Exit code: `0` when everything is present, `1` when anything is
 missing. `doctor` never claims the host is ready when it is not.
 
-### `qnxtest init <name>`
+### `python3 -m qnxtest init <name>`
 
 ```sh
-qnxtest init demo [--force]
+python3 -m qnxtest init demo [--force]
 ```
 
 Creates `demo/` with:
@@ -172,12 +179,15 @@ demo/
 └── README.md
 ```
 
-### `qnxtest check [project]`
+### `python3 -m qnxtest check [project]`
 
 ```sh
-qnxtest check            # project in current directory
-qnxtest check demo --json
+python3 -m qnxtest check demo         # project directory as argument
+python3 -m qnxtest check demo --json
 ```
+
+Without an argument, `check` validates the current directory (`.`);
+from the repository root, always pass the project directory.
 
 ```text
 qnxtest check: /home/you/demo
@@ -195,11 +205,11 @@ With problems, each issue is listed as
 2 error(s), 0 warning(s), 2 total issue(s)
 ```
 
-### `qnxtest run [project] [--backend sim|qemu] [--timeout N]`
+### `python3 -m qnxtest run [project] [--backend sim|qemu] [--timeout N]`
 
 ```sh
-qnxtest run --backend sim     # default backend is sim
-qnxtest run --backend qemu --timeout 120
+python3 -m qnxtest run --backend sim demo          # default backend is sim
+python3 -m qnxtest run --backend qemu demo --timeout 120
 ```
 
 - Builds the test binaries (`make sim` with `gcc`, or `make` with
@@ -219,7 +229,7 @@ qnxtest run --backend qemu --timeout 120
 | Backend | Status |
 |---|---|
 | `sim` | **Verified** — end-to-end in CI (GitHub Actions, no SDP): `init` → `check` → `run` exits 0, TAP parsed, JUnit XML valid. See `.github/workflows/ci.yml`. |
-| `qemu` | **Implemented, not yet verified end to end.** The code is complete (qcc build → mkqnximage → QEMU boot → serial TAP parsing → JUnit), but it has not run against a real QNX SDP 8.0 yet, because no SDP is installed on the development machine. To verify it: install SDP 8.0 via a free myQNX account (see above), then `qnxtest doctor` (all `OK`) and `qnxtest run --backend qemu` in `examples/demo`. |
+| `qemu` | **Implemented, not yet verified end to end.** The code is complete (qcc build → mkqnximage → QEMU boot → serial TAP parsing → JUnit), but it has not run against a real QNX SDP 8.0 yet, because no SDP is installed on the development machine. To verify it: install SDP 8.0 via a free myQNX account (see above), then `python3 -m qnxtest doctor` (all `OK`) and `python3 -m qnxtest run --backend qemu examples/demo`. |
 
 ## QNX connection — where to look
 

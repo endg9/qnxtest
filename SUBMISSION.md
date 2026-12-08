@@ -33,11 +33,11 @@ console, and eyeball whether the tests passed. `qnxtest` turns that
 loop into one command with a machine-readable verdict:
 
 ```sh
-qnxtest init demo
-cd demo
-qnxtest check                     # offline static checks, no SDP
-qnxtest run --backend sim         # host simulation (gcc)
-qnxtest run --backend qemu        # real QNX 8.0 target in QEMU
+# Run from the repository root — no installation needed.
+python3 -m qnxtest init demo                 # scaffold a QNX test project
+python3 -m qnxtest check demo                # offline static checks, no SDP
+python3 -m qnxtest run --backend sim demo    # host simulation (gcc)
+python3 -m qnxtest run --backend qemu demo   # real QNX 8.0 target in QEMU
 ```
 
 `qnxtest` is a Python standard-library-only CLI (Python 3.8+, zero
@@ -99,15 +99,16 @@ git clone https://github.com/endg9/qnxtest.git
 cd qnxtest
 python3 -m unittest discover -s tests -v   # 22 unit tests
 python3 -m qnxtest init demo
-cd demo
-python3 -m qnxtest check
-python3 -m qnxtest run --backend sim       # exit 0, JUnit XML in junit.xml
+python3 -m qnxtest check demo
+python3 -m qnxtest run --backend sim demo  # exit 0, JUnit XML in demo/junit.xml
 ```
 
-No SDP, no QEMU, no pip install needed for the above. For the `qemu`
-backend: install QNX SDP 8.0 with a free myQNX account
+No SDP, no QEMU, no pip install needed for the above — run everything
+from the repository root (do not `cd` into `demo`: `python3 -m qnxtest`
+only resolves from the repository root). For the `qemu` backend:
+install QNX SDP 8.0 with a free myQNX account
 (<https://www.qnx.com/getqnx>), `source ~/qnx800/qnxsdp-env.sh`,
-then `qnxtest run --backend qemu`.
+then `python3 -m qnxtest run --backend qemu demo`.
 
 ## Backend status (honest)
 
@@ -135,7 +136,7 @@ needs the free SDP 8.0 (myQNX account). |
    above.
 2. (Optional but recommended) Create a free myQNX account at
    <https://www.qnx.com/getqnx>, install SDP 8.0, run
-   `qnxtest run --backend qemu` in `examples/demo`, and update the
+   `python3 -m qnxtest run --backend qemu examples/demo`, and update the
    "Backend status" line to "verified E2E" with the terminal output.
 3. On <https://qnx.devpost.com/>: "Enter a Submission", category
    **Developer Tooling & Host Tools**, paste title/tagline/description
