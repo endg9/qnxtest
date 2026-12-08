@@ -8,12 +8,12 @@ write JUnit XML + summary — so results are comparable:
   has not run yet — blocked by a billing lock on the account.
   QNX-only tests come back as TAP SKIP (see the example tests);
   nothing is faked.
-* ``qemu`` — build with qcc, build a QEMU image with mkqnximage,
+* ``qemu`` — build with qcc, build a QEMU image with mkifs,
   boot it in QEMU, read TAP from the serial console. The code is
   complete, but it has NOT been verified end to end yet: it needs a
   QNX SDP 8.0 install (myQNX account + licence) which this machine
   does not have. The CLI refuses to pretend otherwise — if qcc or
-  mkqnximage is missing it exits with a clear error instead of
+  mkifs is missing it exits with a clear error instead of
   fabricating a result.
 """
 
@@ -35,9 +35,12 @@ QEMU_TIMEOUT_DEFAULT = 120
 
 # ---------------------------------------------------------------- sim
 
-def _run_capture(cmd, cwd, timeout):
+def _run_capture(cmd, cwd, timeout, env=None):
+    run_env = dict(os.environ)
+    if env:
+        run_env.update(env)
     proc = subprocess.run(
-        cmd, cwd=cwd, timeout=timeout,
+        cmd, cwd=cwd, timeout=timeout, env=run_env,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         universal_newlines=True,
     )
@@ -102,7 +105,7 @@ def _require_tool(name):
     if path is None:
         raise RuntimeError(
             "%s not found on PATH — the qemu backend needs the QNX SDP 8.0 "
-            "installed (qcc, mkqnximage) and QEMU. Run `python3 -m qnxtest doctor`." % name
+            "installed (qcc, mkifs) and QEMU. Run `python3 -m qnxtest doctor`." % name
         )
     return path
 
@@ -117,39 +120,57 @@ def build_qnx_target(project_dir, timeout=300):
 
 
 def build_qemu_image(project_dir, timeout=600):
-    """Build the QEMU IFS image with mkqnximage.
+    """Build the QEMU IFS image with mkifs.
 
-    Uses the documented QNX 8.0 flow: ``mkqnximage --type=qemu
-    --arch=x86_64 --build`` with the project's ``.build`` file.
+    Uses the classic QNX flow: ``mkifs <project>.build ifs.bin``.
+    (mkqnximage does NOT take a .build file — its ``--build`` flag
+    only forces a rebuild of a virtual-machine image it manages, so
+    it cannot build an image from a mkifs buildfile.)
+
+    mkifs resolves bare host files (the test binaries) via
+    ``MKIFS_PATH`` — it does not search the current directory — so
+    the project directory is passed as ``MKIFS_PATH``. The image is
+    written to ``<project>/output/ifs.bin``.
     Returns the path of the produced ``ifs.bin``.
     """
-    _require_tool("mkqnximage")
+    _require_tool("mkifs")
     buildfiles = [f for f in os.listdir(project_dir) if f.endswith(".build")]
     if not buildfiles:
         raise RuntimeError("no .build file found in project")
-    cmd = [
-        "mkqnximage", "--type=qemu", "--arch=x86_64",
-        "--build", buildfiles[0],
-    ]
-    rc, out, err = _run_capture(cmd, project_dir, timeout)
+    out_dir = os.path.join(project_dir, "output")
+    os.makedirs(out_dir, exist_ok=True)
+    ifs_path = os.path.join(out_dir, "ifs.bin")
+    cmd = ["mkifs", buildfiles[0], ifs_path]
+    rc, out, err = _run_capture(
+        cmd, project_dir, timeout, env={"MKIFS_PATH": project_dir})
     if rc != 0:
-        raise RuntimeError("mkqnximage failed (exit %d): %s" % (rc, err.strip() or out.strip()))
-    for candidate in (
-        os.path.join(project_dir, "output", "ifs.bin"),
-        os.path.join(project_dir, "ifs.bin"),
-    ):
-        if os.path.isfile(candidate):
-            return candidate
-    raise RuntimeError("mkqnximage succeeded but no ifs.bin was produced")
+        raise RuntimeError("mkifs failed (exit %d): %s" % (rc, err.strip() or out.strip()))
+    if not os.path.isfile(ifs_path):
+        raise RuntimeError("mkifs succeeded but no ifs.bin was produced")
+    return ifs_path
 
 
-def boot_qemu_and_collect(ifs_path, disk_path=None, timeout=QEMU_TIMEOUT_DEFAULT):
+def _stream_complete(tap_result):
+    """True when one parsed TAP stream has a plan and all its results."""
+    return (tap_result.plan is not None
+            and tap_result.total >= tap_result.plan
+            and tap_result.total > 0)
+
+
+def boot_qemu_and_collect(ifs_path, disk_path=None, timeout=QEMU_TIMEOUT_DEFAULT,
+                          expected_plans=1):
     """Boot the image in QEMU, collect serial output, parse TAP.
 
     Serial console is attached to stdio (``-serial mon:stdio``), so the
     harness reads test output directly. QEMU is killed on timeout or
     when the TAP stream ends with the guest halting.
     Returns ``(raw_serial_output, TapResult)``.
+
+    ``expected_plans`` is the number of TAP streams the guest prints
+    (one per test binary). With several binaries the harness must wait
+    until *every* plan is complete: stopping at the first plan would
+    kill QEMU before the remaining binaries run, and the combined
+    stream would silently lose their suites.
     """
     _require_tool("qemu-system-x86_64")
     cmd = [
@@ -188,10 +209,17 @@ def boot_qemu_and_collect(ifs_path, disk_path=None, timeout=QEMU_TIMEOUT_DEFAULT
         if proc.poll() is not None:
             break
         joined = "\n".join(tap_lines)
-        candidate = parse_tap(joined)
-        if candidate.plan is not None and candidate.total >= candidate.plan and candidate.total > 0:
-            tap = candidate
-            break
+        if expected_plans and expected_plans > 1:
+            streams = _split_serial_tap(joined, [])
+            if (len(streams) >= expected_plans
+                    and all(_stream_complete(t)
+                            for _, t in streams[:expected_plans])):
+                break
+        else:
+            candidate = parse_tap(joined)
+            if candidate.plan is not None and candidate.total >= candidate.plan and candidate.total > 0:
+                tap = candidate
+                break
         time.sleep(0.5)
     stop.set()
     try:
@@ -215,19 +243,20 @@ def run_qemu(project_dir, timeout=QEMU_TIMEOUT_DEFAULT, out_dir=None):
     out_dir = out_dir or project_dir
     report = {"backend": "qemu", "suites": {}, "ok": False,
               "verified_e2e": False}
+    config = load_toml(os.path.join(project_dir, "qnxtest.toml"))
+    binaries = list(config.get("tests", {}).get("binaries", []))
     build_qnx_target(project_dir)
     ifs_path = build_qemu_image(project_dir)
     disk = os.path.join(project_dir, "output", "disk-qemu.vmdk")
     raw, tap = boot_qemu_and_collect(
         ifs_path, disk_path=disk if os.path.isfile(disk) else None,
         timeout=timeout,
+        expected_plans=len(binaries) if binaries else 1,
     )
     log_path = os.path.join(out_dir, "serial.log")
     with open(log_path, "w", encoding="utf-8") as fh:
         fh.write(raw)
     report["serial_log"] = log_path
-    config = load_toml(os.path.join(project_dir, "qnxtest.toml"))
-    binaries = list(config.get("tests", {}).get("binaries", []))
     # The guest runs all test binaries and prints one TAP stream per
     # binary; split the serial log per binary by its plan line.
     suites = _split_serial_tap(raw, binaries)
@@ -250,14 +279,24 @@ def _split_serial_tap(raw, binaries):
 
     Each binary prints its own ``1..N`` plan; a new plan line starts a
     new stream. Streams are attributed to binaries in order.
+
+    The serial log also carries boot chatter (SeaBIOS, startup
+    messages), shell warnings and QEMU messages. Lines before the
+    first plan line are dropped, and within a stream only TAP lines
+    (plan, result, ``#`` diagnostic, ``Bail out!``) are kept — the
+    rest is noise that would otherwise become parse errors and, worse,
+    a leading chatter stream that steals the first binary's name.
     """
-    streams, current = [], []
+    streams, current, started = [], [], False
     for line in raw.splitlines():
         stripped = line.strip()
-        if re.match(r"^1\.\.\d+", stripped) and current:
-            streams.append(current)
+        if re.match(r"^1\.\.\d+", stripped):
+            if started and current:
+                streams.append(current)
             current = [line]
-        else:
+            started = True
+        elif started and (stripped.startswith(("ok ", "not ok ", "#"))
+                          or stripped.startswith("Bail out!")):
             current.append(line)
     if current:
         streams.append(current)

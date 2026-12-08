@@ -2,8 +2,8 @@
 
 > Status: READY to paste into Devpost. Video LIVE at
 > <https://youtu.be/rPYdUuDvkgw> (public, uploaded by yz 9 Dec 2026;
-> real terminal recording, 100.5 s < 3 min). Only remaining gap is the
-> qemu end-to-end proof (needs SDP install — see Backend status).
+> real terminal recording, 100.5 s < 3 min). Qemu end-to-end proof
+> DONE (see Backend status) — 7/7 tests pass on real QNX 8.0 in QEMU.
 
 ## Category
 
@@ -61,7 +61,7 @@ as TAP `SKIP` with an explicit reason
 
 ## Features
 
-- `doctor` — checks the host for the QNX SDP (`qcc`, `mkqnximage`),
+- `doctor` — checks the host for the QNX SDP (`qcc`, `mkifs`),
   QEMU, and the host toolchain; honest non-zero exit when anything
   is missing.
 - `init` — scaffolds a real QNX 8.0 test project (TAP framework,
@@ -74,8 +74,8 @@ as TAP `SKIP` with an explicit reason
 - `run` — build → image → boot → execute → parse TAP from serial →
   JUnit XML → exit code is the verdict. Backends: `sim` (verified end
   to end locally from a clean checkout; GitHub Actions CI is blocked
-  by a billing lock on the account) and `qemu` (implemented; needs
-  SDP to verify E2E).
+  by a billing lock on the account) and `qemu` (**verified end to end
+  on real QNX 8.0 in QEMU: 7/7 tests pass** — see Backend status).
 
 ## Proof of QNX connection (for judges)
 
@@ -100,7 +100,7 @@ as TAP `SKIP` with an explicit reason
 ```sh
 git clone https://github.com/endg9/qnxtest.git
 cd qnxtest
-python3 -m unittest discover -s tests -v   # 22 unit tests
+python3 -m unittest discover -s tests -v   # 26 unit tests
 python3 -m qnxtest init demo
 python3 -m qnxtest check demo
 python3 -m qnxtest run --backend sim demo  # exit 0, JUnit XML in demo/junit.xml
@@ -113,6 +113,11 @@ install QNX SDP 8.0 with a free myQNX account
 (<https://www.qnx.com/getqnx>), `source ~/qnx800/qnxsdp-env.sh`,
 then `python3 -m qnxtest run --backend qemu demo` (`demo` here is the
 freshly scaffolded project; the checked-in equivalent is `examples/demo`).
+Verified 9 Dec 2026 on SDP 8.0 baseline
+`com.qnx.qnx800 8.0.0.00141T202311271501L` (qcc gcc 12.2.0) + QEMU 8.2.2
+(TCG, no KVM): exit 0 in ~11 s, `test_ipc` 4/4 passed,
+`test_timer` 3/3 passed, JUnit `tests="7" failures="0" skipped="0"
+errors="0"`.
 
 ## Backend status (honest)
 
@@ -121,13 +126,14 @@ freshly scaffolded project; the checked-in equivalent is `examples/demo`).
 | `sim` | Verified end to end locally from a clean checkout (no SDP).
 GitHub Actions CI has not run yet — blocked by a billing lock on the
 account. |
-| `qemu` | Implemented, **not yet verified end to end** — the SDP 8.0
-licence is deployed and activated on the myQNX account and QNX
-Software Center 2.0.4 is installed, but the SDP baseline install
-is blocked on repository authorisation (the installer CLI needs
-the myQNX password, which cannot be passed from the Secure Vault).
-Code path is complete; verification needs the SDP 8.0 install, then
-`run --backend qemu` on real QNX 8.0 in QEMU. |
+| `qemu` | **Verified end to end 9 Dec 2026** — SDP 8.0 baseline
+`com.qnx.qnx800 8.0.0.00141T202311271501L` (qcc gcc 12.2.0), QEMU
+8.2.2 (TCG, no KVM), `-smp 2 --cpu max -m 512M`: `run --backend qemu
+examples/demo` exits 0 in ~11 s — `test_ipc` 4/4 passed (real
+`ChannelCreate`/`MsgSend`/`MsgReceive`/`MsgReply` on target,
+proving the `test_ipc` deadlock fix) and `test_timer` 3/3 passed
+(`ClockTime` monotonic + realtime); JUnit `tests="7" failures="0"
+skipped="0" errors="0"`. |
 
 ## Video — RECORDED 9 Dec 2026
 
@@ -147,18 +153,10 @@ Code path is complete; verification needs the SDP 8.0 install, then
 
 1. DONE — video public at <https://youtu.be/rPYdUuDvkgw> (uploaded by yz
    9 Dec 2026; title/description/tags in `~/workspace/hackathons/qnx/VIDEO.md`).
-2. (Recommended, for the strongest proof) Finish the qemu end-to-end
-   proof: the free SDP 8.0 licence is already requested, accepted,
-   deployed and activated on the myQNX account (Endang Rusli), and
-   QNX Software Center 2.0.4 is installed — but installing the SDP
-   baseline is blocked on repository authorisation: the installer
-   CLI only accepts the myQNX password (`-myqnx.password`), which
-   cannot be handed to the command line from the Secure Vault. Once
-   that is resolved, install the baseline, run
-   `python3 -m qnxtest run --backend qemu examples/demo`, and update the
-   "Backend status" line to "verified E2E" with the terminal output.
-   The submission is valid without this step (sim backend verified,
-   qemu backend implemented) — it only strengthens it.
+2. DONE — qemu end-to-end proof finished 9 Dec 2026: SDP 8.0
+   baseline installed and activated, `run --backend qemu
+   examples/demo` exits 0 with 7/7 tests passing on real QNX 8.0 in
+   QEMU (see Backend status above). No longer a gap.
 3. On <https://qnx.devpost.com/>: "Enter a Submission", category
    **Developer Tooling & Host Tools**, paste title/tagline/description
    from this file, repo URL <https://github.com/endg9/qnxtest>,
@@ -167,15 +165,11 @@ Code path is complete; verification needs the SDP 8.0 install, then
 
 ## What is NOT yet proven (honest list)
 
-- `run --backend qemu` end to end on real QNX 8.0 — blocked on the
-  SDP **install**, not on the licence: the myQNX account is active,
-  the free SDP 8.0 licence is requested, accepted, deployed and
-  activated, and QNX Software Center 2.0.4 is installed. What is
-  still missing is the SDP baseline download: the installer
-  repository requires myQNX authorisation, and the installer CLI
-  only accepts the myQNX password (`-myqnx.password`), which cannot
-  be handed to the command line from the Secure Vault (parent asked
-  yz on 9 Dec; unanswered). Once the baseline is installed,
-  `python3 -m qnxtest run --backend qemu examples/demo` can run.
-  Everything else in this package is proven and reproducible without
-  it.
+- GitHub Actions CI has not run yet — blocked by a billing lock on
+  the account (see README). The repo is complete and verified
+  locally; CI is extra proof only, not a submission blocker.
+- The demo video (100.5 s, live) was recorded before the SDP was
+  installed, so it shows `doctor` reporting the SDP as missing and
+  only the `sim` backend. A re-recorded version with the qemu
+  end-to-end run would strengthen the submission; the current video
+  is still accurate about what it shows (sim flow + unit tests).

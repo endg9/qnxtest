@@ -1,16 +1,25 @@
 # demo.build — QNX 8.0 mkifs buildfile (x86_64, QEMU).
-# Used by `qnxtest run --backend qemu` via mkqnximage.
+# Used by `qnxtest run --backend qemu` via mkifs.
+# Boot file is `multiboot` (not `bios`): QEMU boots the image with
+# `-kernel`, which needs a multiboot-capable image; `bios` is for
+# booting real BIOS hardware.
+# -D8250.0x3f8.115200 routes the console to COM1 (serial) so the
+# test output appears on QEMU's serial console (`-serial mon:stdio`);
+# without it the output goes to the VGA console, which the harness
+# cannot read.
 # Boot order matters and is checked by `qnxtest check`:
 # startup-* first, procnto last in .bootstrap.
+# Kernel name: procnto-smp-instr is the variant shipped by the
+# SDP 8.0 base install; if your install ships procnto-smp instead,
+# use that name here.
 
 [image=0x100000]
-[virtual=x86_64,bios +compress] .bootstrap = {
-    startup-x86 -v
-    PATH=/proc/boot:/bin:/usr/bin LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll procnto -v
+[virtual=x86_64,multiboot +compress] .bootstrap = {
+    startup-x86 -v -D8250.0x3f8.115200
+    PATH=/proc/boot:/bin:/usr/bin LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll procnto-smp-instr -v
 }
 
 [+script] .script = {
-    procmgr_symlink ../../proc/boot/libc.so.4 /usr/lib/ldqnx.so.2
     devc-pty &
     waitfor /dev/pty 5
     # Run the qnxtest suite; TAP output goes to the serial console.
@@ -19,9 +28,16 @@
     [+session] sh
 }
 
-[type=link] /usr/lib/ldqnx.so.2 = /proc/boot/libc.so.4
+# The dynamic linker is a real file (not a symlink to libc):
+# binaries request /usr/lib/ldqnx-64.so.2 as their interpreter.
+/usr/lib/ldqnx-64.so.2 = ldqnx-64.so.2
 libc.so
 libm.so
+libgcc_s.so.1
+
+# Console / shell used by the boot script.
+devc-pty
+sh
 
 # Test binaries (must match the Makefile targets and qnxtest.toml).
 test_ipc = test_ipc

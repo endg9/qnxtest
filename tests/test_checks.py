@@ -45,12 +45,12 @@ class TestChecks(unittest.TestCase):
         text = _read(path)
         # Swap startup and procnto lines in .bootstrap.
         text = text.replace(
-            "    startup-x86 -v\n"
+            "    startup-x86 -v -D8250.0x3f8.115200\n"
             "    PATH=/proc/boot:/bin:/usr/bin "
-            "LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll procnto -v",
+            "LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll procnto-smp-instr -v",
             "    PATH=/proc/boot:/bin:/usr/bin "
-            "LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll procnto -v\n"
-            "    startup-x86 -v",
+            "LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll procnto-smp-instr -v\n"
+            "    startup-x86 -v -D8250.0x3f8.115200",
         )
         _write(path, text)
         issues, _cfg = check_project(self.proj)
@@ -59,7 +59,7 @@ class TestChecks(unittest.TestCase):
 
     def test_missing_procnto(self):
         path = os.path.join(self.proj, "demo.build")
-        text = _read(path).replace(" procnto -v", " NOPE -v")
+        text = _read(path).replace(" procnto-smp-instr -v", " NOPE -v")
         _write(path, text)
         issues, _cfg = check_project(self.proj)
         self.assertIn("boot-no-procnto", _codes(issues))

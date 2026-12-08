@@ -3,7 +3,7 @@
 Subcommands:
 
 * ``qnxtest doctor`` — check the host for the QNX SDP, qcc,
-  mkqnximage and QEMU. Works without the SDP; missing pieces are
+  mkifs and QEMU. Works without the SDP; missing pieces are
   reported honestly and the exit code is non-zero.
 * ``qnxtest init <name>`` — scaffold a QNX test project.
 * ``qnxtest check [project]`` — offline static validation.
@@ -27,7 +27,7 @@ from .scaffold import scaffold_project
 
 DOCTOR_CHECKS = (
     ("qcc", "QNX compiler (qcc) — needs QNX SDP 8.0"),
-    ("mkqnximage", "QNX image builder (mkqnximage) — needs QNX SDP 8.0"),
+    ("mkifs", "QNX image filesystem builder (mkifs) — needs QNX SDP 8.0"),
     ("qemu-system-x86_64", "QEMU x86_64 emulator"),
     ("gcc", "Host C compiler (sim backend)"),
     ("make", "Build tool (make)"),
@@ -74,7 +74,7 @@ def cmd_doctor(_args):
         return 0
     print(
         "Some checks are missing. The sim backend only needs gcc + make;\n"
-        "the qemu backend needs the QNX SDP 8.0 (qcc, mkqnximage) and QEMU.\n"
+        "the qemu backend needs the QNX SDP 8.0 (qcc, mkifs) and QEMU.\n"
         "Get the SDP with a free myQNX account at https://www.qnx.com/getqnx\n"
         "then install it and source ~/qnx800/qnxsdp-env.sh."
     )
@@ -136,7 +136,9 @@ def cmd_run(args):
         print("error: %s is not a qnxtest project (no qnxtest.toml)" % project_dir,
               file=sys.stderr)
         return 2
-    timeout = args.timeout or 60
+    # QEMU under TCG (no KVM) boots slowly; give the guest 120 s to
+    # boot and finish, while sim keeps the 60 s default.
+    timeout = args.timeout or (120 if args.backend == "qemu" else 60)
     try:
         if args.backend == "sim":
             code, report = run_sim(project_dir, timeout=timeout)

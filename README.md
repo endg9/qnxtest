@@ -30,7 +30,7 @@ In short: qnxrun boots, QNX-Pulse inspects, **qnxtest verifies**.
 
 ## Features
 
-- **`doctor`** — checks the host for the QNX SDP (`qcc`, `mkqnximage`),
+- **`doctor`** — checks the host for the QNX SDP (`qcc`, `mkifs`),
   QEMU, and the host toolchain. Runs without the SDP and reports
   missing pieces honestly (non-zero exit when something is missing).
 - **`init`** — scaffolds a real QNX 8.0 test project: a tiny
@@ -49,7 +49,7 @@ In short: qnxrun boots, QNX-Pulse inspects, **qnxtest verifies**.
   the test verdict. Two backends:
   - `sim` — host `gcc` build, native execution. Same parsing and
     reporting pipeline as `qemu`. For CI and development without SDP.
-  - `qemu` — `qcc` build, `mkqnximage`, QEMU boot, TAP from serial.
+  - `qemu` — `qcc` build, `mkifs` image, QEMU boot, TAP from serial.
 
 ### No fake passes
 
@@ -65,7 +65,7 @@ skip is an honest "not executed here", never a fake pass.
 - Python 3.8+ (standard library only — no pip dependencies)
 - Linux host
 - `sim` backend: `gcc` + `make`
-- `qemu` backend: **QNX SDP 8.0** (`qcc`, `mkqnximage`), QEMU
+- `qemu` backend: **QNX SDP 8.0** (`qcc`, `mkifs`), QEMU
   (`qemu-system-x86_64`), target `x86_64`
 
 ### Getting the QNX SDP 8.0 (for the `qemu` backend)
@@ -124,9 +124,22 @@ qnxtest run --backend sim: /home/you/demo
   RESULT: PASS
 ```
 
-On the real target (`--backend qemu`) the same tests are designed to run
-for real and the `SKIP` lines become `ok` results from QNX itself
-(qemu end-to-end verification still pending).
+On the real target (`--backend qemu`) the same tests run for real and
+the `SKIP` lines become `ok` results from QNX itself — verified
+end to end on QNX SDP 8.0 (qcc gcc 12.2.0) in QEMU 8.2.2:
+
+```text
+qnxtest run --backend qemu: examples/demo
+  test_ipc: 4 passed; test_timer: 3 passed
+  JUnit XML: examples/demo/junit.xml
+  serial log: examples/demo/serial.log
+  RESULT: PASS
+```
+
+All 7 tests pass on the target: `test_ipc` proves real QNX message
+passing (`ChannelCreate` / `MsgSend` / `MsgReceive` / `MsgReply` /
+`ChannelDestroy`) and `test_timer` proves `ClockTime(CLOCK_MONOTONIC)`
+and `ClockTime(CLOCK_REALTIME)`.
 
 ## Commands
 
@@ -140,7 +153,7 @@ python3 -m qnxtest doctor
 qnxtest doctor — QNX 8.0 host check
 
   [MISS] qcc                  QNX compiler (qcc) — needs QNX SDP 8.0
-  [MISS] mkqnximage           QNX image builder (mkqnximage) — needs QNX SDP 8.0
+  [MISS] mkifs                QNX image filesystem builder (mkifs) — needs QNX SDP 8.0
   [MISS] qemu-system-x86_64   QEMU x86_64 emulator
   [OK ] gcc                  Host C compiler (sim backend)
   [OK ] make                 Build tool (make)
@@ -149,7 +162,7 @@ qnxtest doctor — QNX 8.0 host check
   [MISS] SDP env script (~/qnx800/qnxsdp-env.sh) not found — SDP not installed
 
 Some checks are missing. The sim backend only needs gcc + make;
-the qemu backend needs the QNX SDP 8.0 (qcc, mkqnximage) and QEMU.
+the qemu backend needs the QNX SDP 8.0 (qcc, mkifs) and QEMU.
 Get the SDP with a free myQNX account at https://www.qnx.com/getqnx
 then install it and source ~/qnx800/qnxsdp-env.sh.
 ```
@@ -216,9 +229,9 @@ python3 -m qnxtest run --backend qemu demo --timeout 120
 
 - Builds the test binaries (`make sim` with `gcc`, or `make` with
   `qcc` for `qemu`).
-- `qemu`: builds the image with `mkqnximage --type=qemu
-  --arch=x86_64 --build`, boots it with
-  `qemu-system-x86_64 -smp 2 --cpu max -m 1G -kernel output/ifs.bin
+- `qemu`: builds the image with `mkifs demo.build output/ifs.bin`
+  (multiboot image), boots it with
+  `qemu-system-x86_64 -smp 2 --cpu max -m 512M -kernel output/ifs.bin
   -nographic -serial mon:stdio`, reads TAP from the serial console,
   and kills QEMU on timeout.
 - Parses TAP, writes `junit.xml` (and `serial.log` for `qemu`) into
@@ -231,7 +244,7 @@ python3 -m qnxtest run --backend qemu demo --timeout 120
 | Backend | Status |
 |---|---|
 | `sim` | **Verified** — end-to-end locally from a clean checkout (no SDP): `init` → `check` → `run` exits 0, TAP parsed, JUnit XML valid. GitHub Actions CI (`.github/workflows/ci.yml`) has not run yet — blocked by a billing lock on the account. |
-| `qemu` | **Implemented, not yet verified end to end.** The code is complete (qcc build → mkqnximage → QEMU boot → serial TAP parsing → JUnit), but it has not run against a real QNX SDP 8.0 yet: the myQNX account is signed in but has no SDP 8.0 licence yet — the free licence must be requested first at <https://www.qnx.com/getqnx>, then SDP 8.0 installed. To verify it after that: `python3 -m qnxtest doctor` (all `OK`) and `python3 -m qnxtest run --backend qemu examples/demo`. |
+| `qemu` | **Verified end to end** — QNX SDP 8.0 baseline `com.qnx.qnx800 8.0.0.00141T202311271501L` (qcc gcc 12.2.0), QEMU 8.2.2 (TCG, no KVM), `-smp 2 --cpu max -m 512M`: `run --backend qemu examples/demo` exits 0 in ~11 s — `test_ipc` 4/4 passed (real `ChannelCreate`/`MsgSend`/`MsgReceive`/`MsgReply` on target) and `test_timer` 3/3 passed (`ClockTime` monotonic + realtime); JUnit `tests="7" failures="0" skipped="0" errors="0"`. |
 
 ## QNX connection — where to look
 
