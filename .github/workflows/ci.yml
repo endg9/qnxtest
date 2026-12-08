@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: End-to-end (sim backend, no SDP needed)
+        run: |
+          python3 -m qnxtest doctor || true   # SDP/QEMU missing in CI: expected
+          python3 -m qnxtest init demo
+          cd demo
+          python3 -m qnxtest check
+          python3 -m qnxtest check --json
+          python3 -m qnxtest run --backend sim
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('junit.xml'); print('JUnit XML valid')"
