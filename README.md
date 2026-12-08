@@ -229,8 +229,8 @@ python3 -m qnxtest run --backend qemu demo --timeout 120
 
 | Backend | Status |
 |---|---|
-| `sim` | **Verified** — end-to-end in CI (GitHub Actions, no SDP): `init` → `check` → `run` exits 0, TAP parsed, JUnit XML valid. See `.github/workflows/ci.yml`. |
-| `qemu` | **Implemented, not yet verified end to end.** The code is complete (qcc build → mkqnximage → QEMU boot → serial TAP parsing → JUnit), but it has not run against a real QNX SDP 8.0 yet, because no SDP is installed on the development machine. To verify it: install SDP 8.0 via a free myQNX account (see above), then `python3 -m qnxtest doctor` (all `OK`) and `python3 -m qnxtest run --backend qemu examples/demo`. |
+| `sim` | **Verified** — end-to-end locally from a clean checkout (no SDP): `init` → `check` → `run` exits 0, TAP parsed, JUnit XML valid. GitHub Actions CI (`.github/workflows/ci.yml`) has not run yet — blocked by a billing lock on the account. |
+| `qemu` | **Implemented, not yet verified end to end.** The code is complete (qcc build → mkqnximage → QEMU boot → serial TAP parsing → JUnit), but it has not run against a real QNX SDP 8.0 yet: the myQNX account is signed in but has no SDP 8.0 licence yet — the free licence must be requested first at <https://www.qnx.com/getqnx>, then SDP 8.0 installed. To verify it after that: `python3 -m qnxtest doctor` (all `OK`) and `python3 -m qnxtest run --backend qemu examples/demo`. |
 
 ## QNX connection — where to look
 
