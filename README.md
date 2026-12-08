@@ -124,8 +124,9 @@ qnxtest run --backend sim: /home/you/demo
   RESULT: PASS
 ```
 
-On the real target (`--backend qemu`) the same tests run for real and
-the `SKIP` lines become `ok` results from QNX itself.
+On the real target (`--backend qemu`) the same tests are designed to run
+for real and the `SKIP` lines become `ok` results from QNX itself
+(qemu end-to-end verification still pending).
 
 ## Commands
 

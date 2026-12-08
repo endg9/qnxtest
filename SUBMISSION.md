@@ -1,9 +1,9 @@
 # qnxtest — Devpost Submission Draft
 
-> Status: DRAFT for yz to paste into Devpost. Video RECORDED 9 Dec 2026
-> (real terminal recording, 100.5 s < 3 min, file
-> `~/workspace/hackathons/qnx/qnxtest-demo.mp4`). Do not submit before
-> yz uploads it to YouTube (public) and pastes the URL below.
+> Status: READY to paste into Devpost. Video LIVE at
+> <https://youtu.be/rPYdUuDvkgw> (public, uploaded by yz 9 Dec 2026;
+> real terminal recording, 100.5 s < 3 min). Only remaining gap is the
+> qemu end-to-end proof (needs SDP install — see Backend status).
 
 ## Category
 
@@ -111,7 +111,8 @@ from the repository root (do not `cd` into `demo`: `python3 -m qnxtest`
 only resolves from the repository root). For the `qemu` backend:
 install QNX SDP 8.0 with a free myQNX account
 (<https://www.qnx.com/getqnx>), `source ~/qnx800/qnxsdp-env.sh`,
-then `python3 -m qnxtest run --backend qemu demo`.
+then `python3 -m qnxtest run --backend qemu demo` (`demo` here is the
+freshly scaffolded project; the checked-in equivalent is `examples/demo`).
 
 ## Backend status (honest)
 
@@ -120,11 +121,13 @@ then `python3 -m qnxtest run --backend qemu demo`.
 | `sim` | Verified end to end locally from a clean checkout (no SDP).
 GitHub Actions CI has not run yet — blocked by a billing lock on the
 account. |
-| `qemu` | Implemented, **not yet verified end to end** — the myQNX
-account is signed in, but it has no SDP 8.0 licence yet (License
-Manager shows no products deployed), so there is no SDP to install.
-Code path is complete; verification needs the free licence requested
-at <https://www.qnx.com/getqnx>, then the SDP 8.0 install. |
+| `qemu` | Implemented, **not yet verified end to end** — the SDP 8.0
+licence is deployed and activated on the myQNX account and QNX
+Software Center 2.0.4 is installed, but the SDP baseline install
+is blocked on repository authorisation (the installer CLI needs
+the myQNX password, which cannot be passed from the Secure Vault).
+Code path is complete; verification needs the SDP 8.0 install, then
+`run --backend qemu` on real QNX 8.0 in QEMU. |
 
 ## Video — RECORDED 9 Dec 2026
 
@@ -142,16 +145,20 @@ at <https://www.qnx.com/getqnx>, then the SDP 8.0 install. |
 
 ## Steps left for yz (submit on Devpost)
 
-1. Upload `qnxtest-demo.mp4` to YouTube (public), paste the URL
-   above (title/description/tags in `~/workspace/hackathons/qnx/VIDEO.md`).
-2. (Optional but recommended) Request the free SDP 8.0 licence at
-   <https://www.qnx.com/getqnx> — the myQNX account is already
-   signed in (Endang Rusli), but it has no licence yet (License
-   Manager: "No Data to Display — There are no products deployed"),
-   so there is nothing to accept or deploy until the licence is
-   requested. Then install SDP 8.0, run
+1. DONE — video public at <https://youtu.be/rPYdUuDvkgw> (uploaded by yz
+   9 Dec 2026; title/description/tags in `~/workspace/hackathons/qnx/VIDEO.md`).
+2. (Recommended, for the strongest proof) Finish the qemu end-to-end
+   proof: the free SDP 8.0 licence is already requested, accepted,
+   deployed and activated on the myQNX account (Endang Rusli), and
+   QNX Software Center 2.0.4 is installed — but installing the SDP
+   baseline is blocked on repository authorisation: the installer
+   CLI only accepts the myQNX password (`-myqnx.password`), which
+   cannot be handed to the command line from the Secure Vault. Once
+   that is resolved, install the baseline, run
    `python3 -m qnxtest run --backend qemu examples/demo`, and update the
    "Backend status" line to "verified E2E" with the terminal output.
+   The submission is valid without this step (sim backend verified,
+   qemu backend implemented) — it only strengthens it.
 3. On <https://qnx.devpost.com/>: "Enter a Submission", category
    **Developer Tooling & Host Tools**, paste title/tagline/description
    from this file, repo URL <https://github.com/endg9/qnxtest>,
@@ -161,13 +168,14 @@ at <https://www.qnx.com/getqnx>, then the SDP 8.0 install. |
 ## What is NOT yet proven (honest list)
 
 - `run --backend qemu` end to end on real QNX 8.0 — blocked on the
-  SDP **licence**, not on the login: the myQNX account is active and
-  signed in (Endang Rusli), but it has no SDP 8.0 licence at all
-  (License Manager: "No Data to Display — There are no products
-  deployed"; Registered Products: "You have no products
-  registered"). The free licence must be requested first at
-  <https://www.qnx.com/getqnx> (yz's step — nothing to accept or
-  deploy yet), then SDP 8.0 installed, then
+  SDP **install**, not on the licence: the myQNX account is active,
+  the free SDP 8.0 licence is requested, accepted, deployed and
+  activated, and QNX Software Center 2.0.4 is installed. What is
+  still missing is the SDP baseline download: the installer
+  repository requires myQNX authorisation, and the installer CLI
+  only accepts the myQNX password (`-myqnx.password`), which cannot
+  be handed to the command line from the Secure Vault (parent asked
+  yz on 9 Dec; unanswered). Once the baseline is installed,
   `python3 -m qnxtest run --backend qemu examples/demo` can run.
   Everything else in this package is proven and reproducible without
   it.

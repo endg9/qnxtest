@@ -31,7 +31,7 @@ def build_junit(suites, suite_name="qnxtest"):
     ``suites`` is a list of ``(binary_name, TapResult)`` pairs.
     """
     root = ET.Element("testsuites")
-    total_tests = total_failures = total_skipped = 0
+    total_tests = total_failures = total_skipped = total_errors = 0
     for binary, result in suites:
         suite = ET.SubElement(root, "testsuite")
         suite.set("name", "%s.%s" % (suite_name, binary))
@@ -47,10 +47,11 @@ def build_junit(suites, suite_name="qnxtest"):
         total_tests += result.total
         total_failures += result.failed
         total_skipped += result.skipped
+        total_errors += len(result.parse_errors)
     root.set("tests", str(total_tests))
     root.set("failures", str(total_failures))
     root.set("skipped", str(total_skipped))
-    root.set("errors", "0")
+    root.set("errors", str(total_errors))
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
 
 

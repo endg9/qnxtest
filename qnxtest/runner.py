@@ -4,8 +4,10 @@ Two backends share the same pipeline — build, execute, parse TAP,
 write JUnit XML + summary — so results are comparable:
 
 * ``sim``  — compile with host gcc, run natively. Verified end to
-  end in CI without the QNX SDP. QNX-only tests come back as TAP
-  SKIP (see the example tests); nothing is faked.
+  end locally from a clean checkout (no SDP); GitHub Actions CI
+  has not run yet — blocked by a billing lock on the account.
+  QNX-only tests come back as TAP SKIP (see the example tests);
+  nothing is faked.
 * ``qemu`` — build with qcc, build a QEMU image with mkqnximage,
   boot it in QEMU, read TAP from the serial console. The code is
   complete, but it has NOT been verified end to end yet: it needs a
@@ -152,7 +154,7 @@ def boot_qemu_and_collect(ifs_path, disk_path=None, timeout=QEMU_TIMEOUT_DEFAULT
     _require_tool("qemu-system-x86_64")
     cmd = [
         "qemu-system-x86_64",
-        "-smp", "2", "--cpu", "max", "-m", "1G",
+        "-smp", "2", "--cpu", "max", "-m", "512M",
         "-kernel", ifs_path,
         "-nographic", "-serial", "mon:stdio", "-monitor", "none",
         "-display", "none",
