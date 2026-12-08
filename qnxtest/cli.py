@@ -98,11 +98,10 @@ def cmd_init(args):
     for rel in written:
         print("  %s" % rel)
     print("")
-    print("Next steps:")
-    print("  cd %s" % args.name)
-    print("  qnxtest check")
-    print("  qnxtest run --backend sim    # no SDP needed")
-    print("  qnxtest run --backend qemu   # needs QNX SDP 8.0 + QEMU")
+    print("Next steps (from the repository root — do not cd into the project):")
+    print("  python3 -m qnxtest check %s" % args.name)
+    print("  python3 -m qnxtest run --backend sim %s    # no SDP needed" % args.name)
+    print("  python3 -m qnxtest run --backend qemu %s   # needs QNX SDP 8.0 + QEMU" % args.name)
     return 0
 
 
