@@ -70,7 +70,7 @@ def cmd_doctor(_args):
         print("  [%s] %-32s %s" % ("OK " if ok else "MISS", name, detail))
     print("")
     if all_ok:
-        print("All checks passed. Ready for `qnxtest run --backend qemu`.")
+        print("All checks passed. Ready for `python3 -m qnxtest run --backend qemu <project>`.")
         return 0
     print(
         "Some checks are missing. The sim backend only needs gcc + make;\n"

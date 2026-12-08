@@ -100,7 +100,7 @@ def _require_tool(name):
     if path is None:
         raise RuntimeError(
             "%s not found on PATH — the qemu backend needs the QNX SDP 8.0 "
-            "installed (qcc, mkqnximage) and QEMU. Run `qnxtest doctor`." % name
+            "installed (qcc, mkqnximage) and QEMU. Run `python3 -m qnxtest doctor`." % name
         )
     return path
 

@@ -292,7 +292,7 @@ def check_project(project_dir):
             Issue(
                 "error",
                 "no-config",
-                "qnxtest.toml not found — run `qnxtest init` first",
+                "qnxtest.toml not found — run `python3 -m qnxtest init <name>` first",
             )
         )
         return issues, config
