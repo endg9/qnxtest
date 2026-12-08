@@ -115,9 +115,11 @@ then `python3 -m qnxtest run --backend qemu demo`.
 | Backend | Status |
 |---|---|
 | `sim` | Verified end to end in CI (GitHub Actions, no SDP). |
-| `qemu` | Implemented, **not yet verified end to end** — no SDP was
-installed on the dev machine yet. Code path is complete; verification
-needs the free SDP 8.0 (myQNX account). |
+| `qemu` | Implemented, **not yet verified end to end** — the myQNX
+account is signed in, but it has no SDP 8.0 licence yet (License
+Manager shows no products deployed), so there is no SDP to install.
+Code path is complete; verification needs the free licence requested
+at <https://www.qnx.com/getqnx>, then the SDP 8.0 install. |
 
 ## Video plan (13 Dec)
 
@@ -134,8 +136,12 @@ needs the free SDP 8.0 (myQNX account). |
 
 1. Record + upload the demo video to YouTube (public), paste the URL
    above.
-2. (Optional but recommended) Create a free myQNX account at
-   <https://www.qnx.com/getqnx>, install SDP 8.0, run
+2. (Optional but recommended) Request the free SDP 8.0 licence at
+   <https://www.qnx.com/getqnx> — the myQNX account is already
+   signed in (Endang Rusli), but it has no licence yet (License
+   Manager: "No Data to Display — There are no products deployed"),
+   so there is nothing to accept or deploy until the licence is
+   requested. Then install SDP 8.0, run
    `python3 -m qnxtest run --backend qemu examples/demo`, and update the
    "Backend status" line to "verified E2E" with the terminal output.
 3. On <https://qnx.devpost.com/>: "Enter a Submission", category
@@ -147,7 +153,14 @@ needs the free SDP 8.0 (myQNX account). |
 ## What is NOT yet proven (honest list)
 
 - `run --backend qemu` end to end on real QNX 8.0 — blocked on the
-  SDP install, which needs yz's myQNX account + licence (free).
+  SDP **licence**, not on the login: the myQNX account is active and
+  signed in (Endang Rusli), but it has no SDP 8.0 licence at all
+  (License Manager: "No Data to Display — There are no products
+  deployed"; Registered Products: "You have no products
+  registered"). The free licence must be requested first at
+  <https://www.qnx.com/getqnx> (yz's step — nothing to accept or
+  deploy yet), then SDP 8.0 installed, then
+  `python3 -m qnxtest run --backend qemu examples/demo` can run.
   Everything else in this package is proven and reproducible without
   it.
 - Demo video — not recorded yet (13 Dec).
