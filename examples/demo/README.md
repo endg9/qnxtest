@@ -13,12 +13,12 @@ QNX 8.0 test project, created by `qnxtest init demo`.
 - `demo.secpol` — minimal security policy.
 - `qnxtest.toml` — qnxtest configuration.
 
-## Commands
+## Commands (run from the repository root)
 
 ```sh
-qnxtest check                 # static checks, offline, no SDP needed
-qnxtest run --backend sim     # host simulation (gcc, no SDP needed)
-qnxtest run --backend qemu    # real QNX 8.0 target in QEMU (needs SDP)
+python3 -m qnxtest check demo              # static checks, offline, no SDP needed
+python3 -m qnxtest run --backend sim demo  # host simulation (gcc, no SDP needed)
+python3 -m qnxtest run --backend qemu demo # real QNX 8.0 target in QEMU (needs SDP)
 ```
 
 On the host, QNX-only tests are reported as TAP `SKIP` — never a

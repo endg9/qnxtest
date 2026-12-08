@@ -19,16 +19,12 @@ build an IFS image, boot QEMU, watch the serial console, and eyeball
 whether the tests passed. `qnxtest` turns that loop into one command with
 a machine-readable verdict.
 
-Related projects in the same hackathon space do different jobs:
+Related projects in the same space do different jobs:
 
 | Project | What it does | What qnxtest adds |
 |---|---|---|
 | qnxrun | CLI that boots QEMU images | qnxtest is not a boot runner — it **executes tests and judges them** (TAP + JUnit + exit code) |
 | QNX-Pulse | Web studio: tracing, IPC inspection, buildfile/secpol editing | qnxtest is **CLI-first and CI-native**: no web UI, no target agent, just `run` → verdict |
-
-(qnxrun and QNX-Pulse are fellow entries in the
-[QNX Global Hackathon](https://qnx.devpost.com/) — see the hackathon
-gallery for their project pages.)
 
 In short: qnxrun boots, QNX-Pulse inspects, **qnxtest verifies**.
 
@@ -143,16 +139,18 @@ python3 -m qnxtest doctor
 qnxtest doctor — QNX 8.0 host check
 
   [MISS] qcc                  QNX compiler (qcc) — needs QNX SDP 8.0
-  [MISS] mkqnximage          QNX image builder (mkqnximage) — needs QNX SDP 8.0
-  [MISS] qemu-system-x86_64  QEMU x86_64 emulator
+  [MISS] mkqnximage           QNX image builder (mkqnximage) — needs QNX SDP 8.0
+  [MISS] qemu-system-x86_64   QEMU x86_64 emulator
   [OK ] gcc                  Host C compiler (sim backend)
   [OK ] make                 Build tool (make)
   [MISS] QNX_HOST env                     not set — source ~/qnx800/qnxsdp-env.sh after installing the SDP
   [MISS] QNX_TARGET env                   not set — source ~/qnx800/qnxsdp-env.sh after installing the SDP
-  [MISS] SDP env script (~/qnx800/qnxsdp-env.sh)  not found — SDP not installed
+  [MISS] SDP env script (~/qnx800/qnxsdp-env.sh) not found — SDP not installed
 
 Some checks are missing. The sim backend only needs gcc + make;
 the qemu backend needs the QNX SDP 8.0 (qcc, mkqnximage) and QEMU.
+Get the SDP with a free myQNX account at https://www.qnx.com/getqnx
+then install it and source ~/qnx800/qnxsdp-env.sh.
 ```
 
 Exit code: `0` when everything is present, `1` when anything is
@@ -199,10 +197,13 @@ With problems, each issue is listed as
 `[LEVEL] code: message (file)` and the exit code is `1`:
 
 ```text
+[WARNING] boot-startup-not-first: startup-* is not the first entry in .bootstrap (demo.build)
+[WARNING] boot-procnto-not-last: procnto is not the last entry in .bootstrap (demo.build)
 [ERROR] boot-order: startup-* must come before procnto in .bootstrap (demo.build)
+[ERROR] makefile-missing-binary: test binary 'test_ghost' is not mentioned in the Makefile (Makefile)
 [ERROR] buildfile-missing-binary: test binary 'test_ghost' is not listed in the .build file (demo.build)
 
-2 error(s), 0 warning(s), 2 total issue(s)
+3 error(s), 2 warning(s), 5 total issue(s)
 ```
 
 ### `python3 -m qnxtest run [project] [--backend sim|qemu] [--timeout N]`
