@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qnxtest"
+version = "0.1.0"
+description = "On-target test harness for QNX 8.0: run C tests on a real QNX target (QEMU) or in host simulation, with TAP + JUnit verdicts for CI."
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "endg9"}]
+requires-python = ">=3.8"
+dependencies = []
+
+[project.scripts]
+qnxtest = "qnxtest.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["qnxtest"]

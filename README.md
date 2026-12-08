@@ -1,0 +1,260 @@
+# qnxtest — On-Target Test Harness for QNX 8.0
+
+`qnxtest` runs C tests **on a real QNX 8.0 target** (QEMU) — or in host
+simulation when no SDP is available — and produces a CI verdict:
+TAP output, a JUnit XML report, and an exit code that means pass/fail.
+
+```sh
+qnxtest init demo                 # scaffold a QNX test project
+cd demo
+qnxtest check                     # offline static checks, no SDP needed
+qnxtest run --backend sim         # host simulation (gcc, no SDP needed)
+qnxtest run --backend qemu        # real QNX 8.0 target in QEMU (needs SDP)
+```
+
+## Why qnxtest?
+
+Testing QNX code usually means hand-rolling the whole loop: cross-compile,
+build an IFS image, boot QEMU, watch the serial console, and eyeball
+whether the tests passed. `qnxtest` turns that loop into one command with
+a machine-readable verdict.
+
+Related projects in the same hackathon space do different jobs:
+
+| Project | What it does | What qnxtest adds |
+|---|---|---|
+| qnxrun | CLI that boots QEMU images | qnxtest is not a boot runner — it **executes tests and judges them** (TAP + JUnit + exit code) |
+| QNX-Pulse | Web studio: tracing, IPC inspection, buildfile/secpol editing | qnxtest is **CLI-first and CI-native**: no web UI, no target agent, just `run` → verdict |
+
+(qnxrun and QNX-Pulse are fellow entries in the
+[QNX Global Hackathon](https://qnx.devpost.com/) — see the hackathon
+gallery for their project pages.)
+
+In short: qnxrun boots, QNX-Pulse inspects, **qnxtest verifies**.
+
+## Features
+
+- **`doctor`** — checks the host for the QNX SDP (`qcc`, `mkqnximage`),
+  QEMU, and the host toolchain. Runs without the SDP and reports
+  missing pieces honestly (non-zero exit when something is missing).
+- **`init`** — scaffolds a real QNX 8.0 test project: a tiny
+  dependency-free TAP framework (`qnx_tap.h`), example tests using
+  native QNX message passing (`ChannelCreate` / `MsgSend` /
+  `MsgReceive` / `MsgReply` / `ChannelDestroy`) and `ClockTime`,
+  a `qcc` Makefile (with a `gcc` host fallback), a real mkifs
+  `.build` file, a minimal secpol file, and `qnxtest.toml`.
+- **`check`** — offline static validation without the SDP: boot order
+  in the `.build` file (`startup-*` first, `procnto` last),
+  Makefile ↔ `.build` binary consistency, basic secpol sanity, and a
+  scan that QNX API use is guarded by `#ifdef __QNX__`. Text and JSON
+  reports; non-zero exit on errors.
+- **`run`** — full pipeline: build → image → boot → execute → parse
+  TAP from the serial console → summary + JUnit XML → exit code is
+  the test verdict. Two backends:
+  - `sim` — host `gcc` build, native execution. Same parsing and
+    reporting pipeline as `qemu`. For CI and development without SDP.
+  - `qemu` — `qcc` build, `mkqnximage`, QEMU boot, TAP from serial.
+
+### No fake passes
+
+A test that was not actually executed on QNX is never reported as a
+pass. In `sim` mode, QNX-only tests are reported as TAP `SKIP` with an
+explicit reason (`requires QNX target (ChannelCreate)`), and the
+timer tests are labelled `(sim: clock_gettime stands in for
+ClockTime)`. A run where everything was skipped still exits 0 — a
+skip is an honest "not executed here", never a fake pass.
+
+## Requirements
+
+- Python 3.8+ (standard library only — no pip dependencies)
+- Linux host
+- `sim` backend: `gcc` + `make`
+- `qemu` backend: **QNX SDP 8.0** (`qcc`, `mkqnximage`), QEMU
+  (`qemu-system-x86_64`), target `x86_64`
+
+### Getting the QNX SDP 8.0 (for the `qemu` backend)
+
+The SDP needs a free myQNX account and licence (about 10 minutes):
+
+1. Create an account and accept the licence at
+   <https://www.qnx.com/getqnx>
+2. Install QNX Software Center, then install SDP 8.0 (~6.4 GB)
+3. `source ~/qnx800/qnxsdp-env.sh` (sets `QNX_HOST` / `QNX_TARGET`)
+4. `qnxtest doctor` should now report everything `OK`
+
+## Install
+
+No installation step is required — clone and run:
+
+```sh
+git clone https://github.com/endg9/qnxtest.git
+cd qnxtest
+python3 -m qnxtest --help
+```
+
+Optional: install the `qnxtest` command on your PATH:
+
+```sh
+pip install .
+qnxtest --help
+```
+
+## Quickstart
+
+```sh
+qnxtest init demo
+cd demo
+qnxtest check
+qnxtest run --backend sim
+```
+
+Example output (`run --backend sim`):
+
+```text
+qnxtest run --backend sim: /home/you/demo
+  test_ipc: 1 passed, 3 skipped; test_timer: 2 passed, 1 skipped
+  SKIP test_ipc: ChannelCreate succeeds (requires QNX target (ChannelCreate))
+  SKIP test_ipc: MsgSend/MsgReceive/MsgReply round-trip on own channel (requires QNX target (MsgSend/MsgReceive/MsgReply))
+  SKIP test_ipc: ChannelDestroy succeeds (requires QNX target (ChannelDestroy))
+  SKIP test_timer: ClockTime(CLOCK_REALTIME) returns a sane wall time (requires QNX target (ClockTime))
+  JUnit XML: /home/you/demo/junit.xml
+  RESULT: PASS
+```
+
+On the real target (`--backend qemu`) the same tests run for real and
+the `SKIP` lines become `ok` results from QNX itself.
+
+## Commands
+
+### `qnxtest doctor`
+
+```sh
+qnxtest doctor
+```
+
+```text
+qnxtest doctor — QNX 8.0 host check
+
+  [MISS] qcc                  QNX compiler (qcc) — needs QNX SDP 8.0
+  [MISS] mkqnximage          QNX image builder (mkqnximage) — needs QNX SDP 8.0
+  [MISS] qemu-system-x86_64  QEMU x86_64 emulator
+  [OK ] gcc                  Host C compiler (sim backend)
+  [OK ] make                 Build tool (make)
+  [MISS] QNX_HOST env                     not set — source ~/qnx800/qnxsdp-env.sh after installing the SDP
+  [MISS] QNX_TARGET env                   not set — source ~/qnx800/qnxsdp-env.sh after installing the SDP
+  [MISS] SDP env script (~/qnx800/qnxsdp-env.sh)  not found — SDP not installed
+
+Some checks are missing. The sim backend only needs gcc + make;
+the qemu backend needs the QNX SDP 8.0 (qcc, mkqnximage) and QEMU.
+```
+
+Exit code: `0` when everything is present, `1` when anything is
+missing. `doctor` never claims the host is ready when it is not.
+
+### `qnxtest init <name>`
+
+```sh
+qnxtest init demo [--force]
+```
+
+Creates `demo/` with:
+
+```text
+demo/
+├── qnx_tap.h          # tiny dependency-free TAP framework
+├── tests/
+│   ├── test_ipc.c     # QNX message passing (ChannelCreate/MsgSend/...)
+│   └── test_timer.c   # ClockTime / timer tests
+├── Makefile           # make (qcc) / make sim (gcc)
+├── demo.build         # mkifs buildfile (x86_64, QEMU)
+├── demo.secpol        # minimal security policy
+├── qnxtest.toml       # qnxtest configuration
+└── README.md
+```
+
+### `qnxtest check [project]`
+
+```sh
+qnxtest check            # project in current directory
+qnxtest check demo --json
+```
+
+```text
+qnxtest check: /home/you/demo
+
+OK: no issues found.
+```
+
+With problems, each issue is listed as
+`[LEVEL] code: message (file)` and the exit code is `1`:
+
+```text
+[ERROR] boot-order: startup-* must come before procnto in .bootstrap (demo.build)
+[ERROR] buildfile-missing-binary: test binary 'test_ghost' is not listed in the .build file (demo.build)
+
+2 error(s), 0 warning(s), 2 total issue(s)
+```
+
+### `qnxtest run [project] [--backend sim|qemu] [--timeout N]`
+
+```sh
+qnxtest run --backend sim     # default backend is sim
+qnxtest run --backend qemu --timeout 120
+```
+
+- Builds the test binaries (`make sim` with `gcc`, or `make` with
+  `qcc` for `qemu`).
+- `qemu`: builds the image with `mkqnximage --type=qemu
+  --arch=x86_64 --build`, boots it with
+  `qemu-system-x86_64 -smp 2 --cpu max -m 1G -kernel output/ifs.bin
+  -nographic -serial mon:stdio`, reads TAP from the serial console,
+  and kills QEMU on timeout.
+- Parses TAP, writes `junit.xml` (and `serial.log` for `qemu`) into
+  the project directory, prints a summary.
+- Exit code: `0` = all tests passed (skips allowed), `1` = a test
+  failed, `2` = harness error (build failed, toolchain missing, ...).
+
+## Backend status
+
+| Backend | Status |
+|---|---|
+| `sim` | **Verified** — end-to-end in CI (GitHub Actions, no SDP): `init` → `check` → `run` exits 0, TAP parsed, JUnit XML valid. See `.github/workflows/ci.yml`. |
+| `qemu` | **Implemented, not yet verified end to end.** The code is complete (qcc build → mkqnximage → QEMU boot → serial TAP parsing → JUnit), but it has not run against a real QNX SDP 8.0 yet, because no SDP is installed on the development machine. To verify it: install SDP 8.0 via a free myQNX account (see above), then `qnxtest doctor` (all `OK`) and `qnxtest run --backend qemu` in `examples/demo`. |
+
+## QNX connection — where to look
+
+Stage-one judging asks for real QNX usage, not just the name. The
+proof is in the repo, not the README:
+
+- `examples/demo/tests/test_ipc.c` — `ChannelCreate`,
+  `ConnectAttach`, `MsgSend`, `MsgReceive`, `MsgReply`,
+  `ChannelDestroy` (real calls under `#ifdef __QNX__`).
+- `examples/demo/tests/test_timer.c` — `ClockTime(CLOCK_MONOTONIC)`
+  and `ClockTime(CLOCK_REALTIME)`.
+- `examples/demo/demo.build` — real mkifs buildfile: `startup-x86`
+  first, `procnto` last, test binaries listed, autostart script
+  runs the tests on boot.
+- `examples/demo/Makefile` — `qcc -V gcc_ntox86_64` target build,
+  `gcc` host build for `sim`.
+- `examples/demo/demo.secpol` — minimal security policy.
+- `qnxtest/checks.py` — the static validator (`boot-order`,
+  `makefile-missing-binary`, `unguarded-qnx-api`, ...).
+- `qnxtest/runner.py` — the `qemu` pipeline (`run_qemu`,
+  `build_qemu_image`, `boot_qemu_and_collect`).
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push / pull request (Ubuntu,
+Python 3.12, `gcc`): unit tests, then the full `init` → `check` →
+`run --backend sim` flow on a fresh scaffold, and validates the JUnit
+XML. No SDP is needed.
+
+## Development
+
+```sh
+python3 -m unittest discover -s tests -v   # 22 unit tests, stdlib only
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

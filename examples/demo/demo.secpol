@@ -1,0 +1,5 @@
+# demo.secpol — minimal QNX security policy (secpol) for the tests.
+# Format: "<binary> <capability> ..." — checked by `qnxtest check`.
+# The test binaries only need to run; they request no extra abilities.
+test_ipc run
+test_timer run

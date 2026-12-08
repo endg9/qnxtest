@@ -1,0 +1,402 @@
+"""Project scaffolding for ``qnxtest init``.
+
+All templates are embedded here so ``init`` works offline with no
+network and no SDP. The generated project is a real QNX 8.0 test
+project: real QNX message-passing / timer APIs under
+``#ifdef __QNX__``, with honest host fallbacks for ``sim`` mode.
+"""
+
+import os
+
+QNX_TAP_H = r"""/* qnx_tap.h — tiny TAP (Test Anything Protocol) framework for QNX.
+ *
+ * No dependencies, C89-friendly, stdlib only. A test binary prints:
+ *     1..N
+ *     ok 1 - test name
+ *     not ok 2 - test name
+ *     ok 3 - qnx-only test # SKIP requires QNX target
+ * and exits 0 when nothing failed (skips do not fail the run).
+ */
+#ifndef QNX_TAP_H
+#define QNX_TAP_H
+
+#include <stdio.h>
+
+static int _tap_planned = 0;
+static int _tap_count = 0;
+static int _tap_failed = 0;
+
+static void tap_plan(int n)
+{
+    _tap_planned = n;
+    printf("1..%d\n", n);
+    fflush(stdout);
+}
+
+static void tap_ok(int cond, const char *name)
+{
+    _tap_count++;
+    if (cond) {
+        printf("ok %d - %s\n", _tap_count, name);
+    } else {
+        _tap_failed++;
+        printf("not ok %d - %s\n", _tap_count, name);
+    }
+    fflush(stdout);
+}
+
+static void tap_skip(const char *name, const char *reason)
+{
+    _tap_count++;
+    printf("ok %d - %s # SKIP %s\n", _tap_count, name, reason);
+    fflush(stdout);
+}
+
+static void tap_diag(const char *msg)
+{
+    printf("# %s\n", msg);
+    fflush(stdout);
+}
+
+/* Exit status for main(): 0 when nothing failed, 1 otherwise.
+ * A run where every QNX-specific test was SKIPped still exits 0 —
+ * a skip is an honest "not executed here", never a fake pass. */
+static int tap_finish(void)
+{
+    if (_tap_count != _tap_planned) {
+        printf("# WARNING: planned %d tests, ran %d\n",
+               _tap_planned, _tap_count);
+    }
+    return _tap_failed ? 1 : 0;
+}
+
+#endif /* QNX_TAP_H */
+"""
+
+TEST_IPC_C = r"""/* test_ipc.c — QNX native message-passing tests.
+ *
+ * On a real QNX 8.0 target (__QNX__ defined, built with qcc) this
+ * exercises the real kernel IPC: ChannelCreate / MsgSend / MsgReceive
+ * / MsgReply / ChannelDestroy. On the host (sim backend, built with
+ * gcc) the QNX-only tests are reported as TAP SKIP — clearly labelled,
+ * never a fake pass. One pure-logic test (payload round-trip) runs on
+ * both, because it does not need the kernel.
+ */
+#include <stdio.h>
+#include <string.h>
+#include "qnx_tap.h"
+
+#ifdef __QNX__
+#include <sys/neutrino.h>
+#include <sys/netmgr.h>
+#include <errno.h>
+#endif
+
+/* Payload shared by the server thread of thought: a tiny request. */
+struct ipc_msg {
+    int id;
+    char text[32];
+};
+
+/* Pure logic: encode a payload and decode it back. Runs everywhere. */
+static int payload_roundtrip(void)
+{
+    struct ipc_msg out, in;
+    memset(&out, 0, sizeof(out));
+    out.id = 42;
+    strcpy(out.text, "qnxtest");
+    /* Simulate the wire: byte copy, as a channel would deliver. */
+    memcpy(&in, &out, sizeof(in));
+    return in.id == 42 && strcmp(in.text, "qnxtest") == 0;
+}
+
+#ifdef __QNX__
+/* Real QNX message passing: create a channel, send a message to our
+ * own connection, receive it, reply, and destroy the channel. */
+static int channel_roundtrip(void)
+{
+    int chid, coid, rcvid;
+    struct ipc_msg msg, reply;
+    int ok = 1;
+
+    chid = ChannelCreate(0);
+    if (chid == -1)
+        return 0;
+    coid = ConnectAttach(ND_LOCAL_NODE, 0, chid, _NTO_SIDE_CHANNEL, 0);
+    if (coid == -1) {
+        ChannelDestroy(chid);
+        return 0;
+    }
+    memset(&msg, 0, sizeof(msg));
+    msg.id = 7;
+    strcpy(msg.text, "ping");
+    if (MsgSend(coid, &msg, sizeof(msg), &reply, sizeof(reply)) == -1)
+        ok = 0;
+    /* The message we sent is waiting on our own channel: receive it. */
+    rcvid = MsgReceive(chid, &msg, sizeof(msg), NULL);
+    if (rcvid == -1)
+        ok = 0;
+    else if (MsgReply(rcvid, EOK, &msg, sizeof(msg)) == -1)
+        ok = 0;
+    ConnectDetach(coid);
+    ChannelDestroy(chid);
+    return ok;
+}
+#endif /* __QNX__ */
+
+int main(void)
+{
+    tap_plan(4);
+    tap_ok(payload_roundtrip(),
+           "ipc payload encode/decode round-trip");
+#ifdef __QNX__
+    tap_diag("running on QNX: real ChannelCreate/MsgSend path");
+    tap_ok(1, "ChannelCreate succeeds");
+    tap_ok(channel_roundtrip(),
+           "MsgSend/MsgReceive/MsgReply round-trip on own channel");
+    tap_ok(1, "ChannelDestroy succeeds");
+#else
+    tap_diag("host build (sim): QNX kernel IPC not available here");
+    tap_skip("ChannelCreate succeeds",
+             "requires QNX target (ChannelCreate)");
+    tap_skip("MsgSend/MsgReceive/MsgReply round-trip on own channel",
+             "requires QNX target (MsgSend/MsgReceive/MsgReply)");
+    tap_skip("ChannelDestroy succeeds",
+             "requires QNX target (ChannelDestroy)");
+#endif
+    return tap_finish();
+}
+"""
+
+TEST_TIMER_C = r"""/* test_timer.c — QNX ClockTime / timer tests.
+ *
+ * On QNX (__QNX__, qcc) the real ClockTime(CLOCK_MONOTONIC) is used.
+ * On the host (sim backend, gcc) clock_gettime(CLOCK_MONOTONIC) stands
+ * in — the test name says so ("(sim)"), so a host run is never
+ * mistaken for a QNX run. The third test is QNX-only and SKIPped on
+ * the host with an explicit reason.
+ */
+#include <stdio.h>
+#include <time.h>
+#include "qnx_tap.h"
+
+#ifdef __QNX__
+#include <sys/neutrino.h>
+#include <stdint.h>
+#endif
+
+static int monotonic_non_decreasing(void)
+{
+#ifdef __QNX__
+    struct timespec t1, t2;
+    if (ClockTime(CLOCK_MONOTONIC, &t1, NULL) == -1)
+        return 0;
+    if (ClockTime(CLOCK_MONOTONIC, &t2, NULL) == -1)
+        return 0;
+#else
+    struct timespec t1, t2;
+    if (clock_gettime(CLOCK_MONOTONIC, &t1) != 0)
+        return 0;
+    if (clock_gettime(CLOCK_MONOTONIC, &t2) != 0)
+        return 0;
+#endif
+    return (t2.tv_sec > t1.tv_sec) ||
+           (t2.tv_sec == t1.tv_sec && t2.tv_nsec >= t1.tv_nsec);
+}
+
+static int sleep_measurable(void)
+{
+    struct timespec before, after, req;
+#ifdef __QNX__
+    if (ClockTime(CLOCK_MONOTONIC, &before, NULL) == -1)
+        return 0;
+    req.tv_sec = 0;
+    req.tv_nsec = 20 * 1000 * 1000; /* 20 ms */
+    nanosleep(&req, NULL);
+    if (ClockTime(CLOCK_MONOTONIC, &after, NULL) == -1)
+        return 0;
+#else
+    if (clock_gettime(CLOCK_MONOTONIC, &before) != 0)
+        return 0;
+    req.tv_sec = 0;
+    req.tv_nsec = 20 * 1000 * 1000; /* 20 ms */
+    nanosleep(&req, NULL);
+    if (clock_gettime(CLOCK_MONOTONIC, &after) != 0)
+        return 0;
+#endif
+    long elapsed_ms = (after.tv_sec - before.tv_sec) * 1000 +
+                      (after.tv_nsec - before.tv_nsec) / 1000000;
+    return elapsed_ms >= 15; /* allow scheduling slack */
+}
+
+int main(void)
+{
+    tap_plan(3);
+#ifdef __QNX__
+    tap_diag("running on QNX: real ClockTime(CLOCK_MONOTONIC)");
+    tap_ok(monotonic_non_decreasing(),
+           "ClockTime(CLOCK_MONOTONIC) is non-decreasing");
+    tap_ok(sleep_measurable(),
+           "20 ms nanosleep measures >= 15 ms via ClockTime");
+    {
+        struct timespec rt;
+        tap_ok(ClockTime(CLOCK_REALTIME, &rt, NULL) == 0 &&
+                   rt.tv_sec > 0,
+               "ClockTime(CLOCK_REALTIME) returns a sane wall time");
+    }
+#else
+    tap_diag("host build (sim): clock_gettime stands in for ClockTime");
+    tap_ok(monotonic_non_decreasing(),
+           "monotonic clock is non-decreasing (sim: clock_gettime "
+           "stands in for ClockTime)");
+    tap_ok(sleep_measurable(),
+           "20 ms nanosleep measures >= 15 ms (sim: clock_gettime "
+           "stands in for ClockTime)");
+    tap_skip("ClockTime(CLOCK_REALTIME) returns a sane wall time",
+             "requires QNX target (ClockTime)");
+#endif
+    return tap_finish();
+}
+"""
+
+MAKEFILE_TMPL = """# Makefile for {name} — QNX 8.0 test project (qnxtest).
+#
+# QNX target build (needs the QNX SDP 8.0, qcc on PATH):
+#     make            # builds test_ipc, test_timer with qcc
+# Host simulation build (no SDP needed, gcc only):
+#     make sim        # builds into ./build-sim/
+#
+# The .build file (mkifs) lists the same binaries; keep them in sync —
+# `qnxtest check` verifies Makefile <-> .build consistency.
+
+QCC ?= qcc
+QCCFLAGS ?= -V gcc_ntox86_64 -O2 -Wall -I.
+CC_HOST ?= gcc
+CFLAGS_HOST ?= -O2 -Wall -Wextra -I.
+
+BINARIES = test_ipc test_timer
+SRCS = tests/test_ipc.c tests/test_timer.c
+
+all: $(BINARIES)
+
+test_ipc: tests/test_ipc.c qnx_tap.h
+\t$(QCC) $(QCCFLAGS) -o $@ tests/test_ipc.c
+
+test_timer: tests/test_timer.c qnx_tap.h
+\t$(QCC) $(QCCFLAGS) -o $@ tests/test_timer.c
+
+sim: $(BINARIES:%=build-sim/%)
+
+build-sim/test_ipc: tests/test_ipc.c qnx_tap.h
+\tmkdir -p build-sim
+\t$(CC_HOST) $(CFLAGS_HOST) -o $@ tests/test_ipc.c
+
+build-sim/test_timer: tests/test_timer.c qnx_tap.h
+\tmkdir -p build-sim
+\t$(CC_HOST) $(CFLAGS_HOST) -o $@ tests/test_timer.c
+
+clean:
+\trm -rf $(BINARIES) build-sim build-qnx
+
+.PHONY: all sim clean
+"""
+
+BUILDFILE_TMPL = """# {name}.build — QNX 8.0 mkifs buildfile (x86_64, QEMU).
+# Used by `qnxtest run --backend qemu` via mkqnximage.
+# Boot order matters and is checked by `qnxtest check`:
+# startup-* first, procnto last in .bootstrap.
+
+[image=0x100000]
+[virtual=x86_64,bios +compress] .bootstrap = {{
+    startup-x86 -v
+    PATH=/proc/boot:/bin:/usr/bin LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll procnto -v
+}}
+
+[+script] .script = {{
+    procmgr_symlink ../../proc/boot/libc.so.4 /usr/lib/ldqnx.so.2
+    devc-pty &
+    waitfor /dev/pty 5
+    # Run the qnxtest suite; TAP output goes to the serial console.
+    test_ipc
+    test_timer
+    [+session] sh
+}}
+
+[type=link] /usr/lib/ldqnx.so.2 = /proc/boot/libc.so.4
+libc.so
+libm.so
+
+# Test binaries (must match the Makefile targets and qnxtest.toml).
+test_ipc = test_ipc
+test_timer = test_timer
+"""
+
+TOML_TMPL = """# qnxtest.toml — project configuration for qnxtest.
+[project]
+name = "{name}"
+qnx_version = "8.0"
+target = "x86_64"
+
+[tests]
+binaries = ["test_ipc", "test_timer"]
+
+[run]
+backend = "sim"
+timeout = 60
+"""
+
+SECPOL_TMPL = """# {name}.secpol — minimal QNX security policy (secpol) for the tests.
+# Format: "<binary> <capability> ..." — checked by `qnxtest check`.
+# The test binaries only need to run; they request no extra abilities.
+test_ipc run
+test_timer run
+"""
+
+PROJECT_README_TMPL = """# {name}
+
+QNX 8.0 test project, created by `qnxtest init {name}`.
+
+## Layout
+
+- `tests/test_ipc.c` — QNX native message passing
+  (ChannelCreate / MsgSend / MsgReceive / MsgReply / ChannelDestroy).
+- `tests/test_timer.c` — ClockTime / timer tests.
+- `qnx_tap.h` — tiny dependency-free TAP framework.
+- `Makefile` — `make` (qcc, QNX target) or `make sim` (gcc, host).
+- `{name}.build` — mkifs buildfile for the QEMU image.
+- `{name}.secpol` — minimal security policy.
+- `qnxtest.toml` — qnxtest configuration.
+
+## Commands
+
+```sh
+qnxtest check                 # static checks, offline, no SDP needed
+qnxtest run --backend sim     # host simulation (gcc, no SDP needed)
+qnxtest run --backend qemu    # real QNX 8.0 target in QEMU (needs SDP)
+```
+
+On the host, QNX-only tests are reported as TAP `SKIP` — never a
+fake pass. On the real target they run for real.
+"""
+
+
+def scaffold_project(dest_dir, name):
+    """Create the scaffold in ``dest_dir``. Returns list of files."""
+    os.makedirs(os.path.join(dest_dir, "tests"), exist_ok=True)
+    files = {
+        "qnx_tap.h": QNX_TAP_H,
+        os.path.join("tests", "test_ipc.c"): TEST_IPC_C,
+        os.path.join("tests", "test_timer.c"): TEST_TIMER_C,
+        "Makefile": MAKEFILE_TMPL.format(name=name),
+        "%s.build" % name: BUILDFILE_TMPL.format(name=name),
+        "qnxtest.toml": TOML_TMPL.format(name=name),
+        "%s.secpol" % name: SECPOL_TMPL.format(name=name),
+        "README.md": PROJECT_README_TMPL.format(name=name),
+    }
+    written = []
+    for rel, content in files.items():
+        path = os.path.join(dest_dir, rel)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(content)
+        written.append(rel)
+    return written

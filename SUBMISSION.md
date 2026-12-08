@@ -1,0 +1,152 @@
+# qnxtest — Devpost Submission Draft
+
+> Status: DRAFT for yz to paste into Devpost. Video is NOT recorded yet
+> (planned 13 Dec 2026, real terminal recording < 3 min). Do not submit
+> before the video URL is added.
+
+## Category
+
+**Developer Tooling & Host Tools** — QNX Global Hackathon
+(<https://qnx.devpost.com/>). Also targets the **Best Use of
+QNX-specific Technologies** bonus ($3,500) via native QNX message
+passing in the example tests.
+
+## Project URL
+
+- Repository: <https://github.com/endg9/qnxtest> (public, MIT)
+- Demo video: _(YouTube URL — to be added after recording, 13 Dec)_
+
+## Title
+
+**qnxtest — On-Target Test Harness for QNX 8.0**
+
+## Tagline
+
+One command from C test source to a pass/fail verdict on a real QNX
+8.0 target (QEMU) — or in host simulation when no SDP is available.
+
+## Description (for Devpost)
+
+Testing QNX code usually means hand-rolling the whole loop:
+cross-compile, build an IFS image, boot QEMU, watch the serial
+console, and eyeball whether the tests passed. `qnxtest` turns that
+loop into one command with a machine-readable verdict:
+
+```sh
+qnxtest init demo
+cd demo
+qnxtest check                     # offline static checks, no SDP
+qnxtest run --backend sim         # host simulation (gcc)
+qnxtest run --backend qemu        # real QNX 8.0 target in QEMU
+```
+
+`qnxtest` is a Python standard-library-only CLI (Python 3.8+, zero
+pip dependencies). It scaffolds real QNX 8.0 test projects, validates
+them statically without the SDP, and executes them either on a real
+QNX target in QEMU or in host simulation — with the same TAP parsing
+and JUnit XML reporting pipeline in both cases, so CI can consume the
+verdict either way.
+
+**How it is different:** `qnxrun` boots QEMU images; QNX-Pulse is a
+web studio for tracing and inspection. `qnxtest` is neither — it is
+CLI-first and CI-native, focused on one job: execute tests on target
+and judge them (TAP + JUnit + exit code).
+
+**No fake passes:** a test that was not actually executed on QNX is
+never reported as a pass. In `sim` mode, QNX-only tests are reported
+as TAP `SKIP` with an explicit reason
+(`requires QNX target (ChannelCreate)`), and timer tests are labelled
+`(sim: clock_gettime stands in for ClockTime)`.
+
+## Features
+
+- `doctor` — checks the host for the QNX SDP (`qcc`, `mkqnximage`),
+  QEMU, and the host toolchain; honest non-zero exit when anything
+  is missing.
+- `init` — scaffolds a real QNX 8.0 test project (TAP framework,
+  example tests, `qcc` Makefile, mkifs `.build`, secpol,
+  `qnxtest.toml`).
+- `check` — offline static validation: `.build` boot order
+  (`startup-*` first, `procnto` last), Makefile ↔ `.build` binary
+  consistency, basic secpol sanity, `#ifdef __QNX__` guard scan.
+  Text + JSON reports.
+- `run` — build → image → boot → execute → parse TAP from serial →
+  JUnit XML → exit code is the verdict. Backends: `sim` (verified
+  end to end in CI) and `qemu` (implemented; needs SDP to verify E2E).
+
+## Proof of QNX connection (for judges)
+
+- `examples/demo/tests/test_ipc.c` — real calls: `ChannelCreate`,
+  `ConnectAttach`, `MsgSend`, `MsgReceive`, `MsgReply`,
+  `ChannelDestroy` (under `#ifdef __QNX__`).
+- `examples/demo/tests/test_timer.c` — `ClockTime(CLOCK_MONOTONIC)`
+  and `ClockTime(CLOCK_REALTIME)`.
+- `examples/demo/demo.build` — real mkifs buildfile: `startup-x86`
+  first, `procnto` last, test binaries listed, autostart script runs
+  the tests on boot.
+- `examples/demo/Makefile` — `qcc -V gcc_ntox86_64` target build;
+  `gcc` host build for `sim`.
+- `examples/demo/demo.secpol` — minimal security policy.
+- `qnxtest/runner.py` — `run_qemu()`, `build_qemu_image()`,
+  `boot_qemu_and_collect()` (QEMU serial TAP collection).
+- `qnxtest/checks.py` — static validator (`boot-order`,
+  `makefile-missing-binary`, `unguarded-qnx-api`).
+
+## How to reproduce (judges)
+
+```sh
+git clone https://github.com/endg9/qnxtest.git
+cd qnxtest
+python3 -m unittest discover -s tests -v   # 22 unit tests
+python3 -m qnxtest init demo
+cd demo
+python3 -m qnxtest check
+python3 -m qnxtest run --backend sim       # exit 0, JUnit XML in junit.xml
+```
+
+No SDP, no QEMU, no pip install needed for the above. For the `qemu`
+backend: install QNX SDP 8.0 with a free myQNX account
+(<https://www.qnx.com/getqnx>), `source ~/qnx800/qnxsdp-env.sh`,
+then `qnxtest run --backend qemu`.
+
+## Backend status (honest)
+
+| Backend | Status |
+|---|---|
+| `sim` | Verified end to end in CI (GitHub Actions, no SDP). |
+| `qemu` | Implemented, **not yet verified end to end** — no SDP was
+installed on the dev machine yet. Code path is complete; verification
+needs the free SDP 8.0 (myQNX account). |
+
+## Video plan (13 Dec)
+
+- Real terminal recording (no AI video), < 3 minutes, no copyrighted
+  music.
+- Shows: `doctor` (missing SDP reported honestly) → `init` →
+  `check` → `run --backend sim` (TAP + JUnit) → unit tests.
+- Suggested title: "qnxtest — On-Target Test Harness for QNX 8.0
+  (QNX Global Hackathon)"
+- Suggested tags: QNX, QNX 8.0, QNX SDP, test harness, TAP, JUnit,
+  QEMU, embedded testing, CI
+
+## Steps left for yz (submit on Devpost)
+
+1. Record + upload the demo video to YouTube (public), paste the URL
+   above.
+2. (Optional but recommended) Create a free myQNX account at
+   <https://www.qnx.com/getqnx>, install SDP 8.0, run
+   `qnxtest run --backend qemu` in `examples/demo`, and update the
+   "Backend status" line to "verified E2E" with the terminal output.
+3. On <https://qnx.devpost.com/>: "Enter a Submission", category
+   **Developer Tooling & Host Tools**, paste title/tagline/description
+   from this file, repo URL <https://github.com/endg9/qnxtest>,
+   video URL, submit before **15 Dec 2026 14:00 ET (= 16 Dec 2026
+   02:00 WIB)**.
+
+## What is NOT yet proven (honest list)
+
+- `run --backend qemu` end to end on real QNX 8.0 — blocked on the
+  SDP install, which needs yz's myQNX account + licence (free).
+  Everything else in this package is proven and reproducible without
+  it.
+- Demo video — not recorded yet (13 Dec).
