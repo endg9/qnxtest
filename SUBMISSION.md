@@ -1,9 +1,10 @@
 # qnxtest — Devpost Submission Draft
 
-> Status: READY to paste into Devpost. Video LIVE at
-> <https://youtu.be/rPYdUuDvkgw> (public, uploaded by yz 9 Dec 2026;
-> real terminal recording, 100.5 s < 3 min). Qemu end-to-end proof
-> DONE (see Backend status) — 7/7 tests pass on real QNX 8.0 in QEMU.
+> Status: SUBMITTED to Devpost (ID 1341835). Video LIVE at
+> <https://youtu.be/2DHBjmrgmyw> (public, uploaded by yz 9 Dec 2026;
+> real terminal recording, 103.8 s < 3 min, 7/7 on real QNX 8.0 in
+> QEMU). Qemu end-to-end proof DONE (see Backend status) — 7/7 tests
+> pass on real QNX 8.0 in QEMU.
 
 ## Category
 
@@ -15,7 +16,7 @@ passing in the example tests.
 ## Project URL
 
 - Repository: <https://github.com/endg9/qnxtest> (public, MIT)
-- Demo video: <https://youtu.be/rPYdUuDvkgw> (public, uploaded by yz 9 Dec 2026)
+- Demo video: <https://youtu.be/2DHBjmrgmyw> (public, uploaded by yz 9 Dec 2026)
 
 ## Title
 
@@ -135,7 +136,7 @@ proving the `test_ipc` deadlock fix) and `test_timer` 3/3 passed
 (`ClockTime` monotonic + realtime); JUnit `tests="7" failures="0"
 skipped="0" errors="0"`. |
 
-## Video — NEW QEMU recording, 9 Dec 2026 (NOT yet uploaded)
+## Video — NEW QEMU recording, 9 Dec 2026 (UPLOADED, live on Devpost)
 
 - Real terminal recording (no AI video), **103.8 s** (< 3 minutes),
   no copyrighted music. File:
@@ -147,19 +148,18 @@ skipped="0" errors="0"`. |
   `run --backend qemu` (test_ipc 4/4, test_timer 3/3, RESULT: PASS
   on real QNX 8.0 in QEMU) → JUnit grep (`tests="7" failures="0"
   skipped="0" errors="0"`) → unit tests 26/26.
-- Title + description + tags ready in `~/workspace/hackathons/qnx/VIDEO.md`.
+- Live at <https://youtu.be/2DHBjmrgmyw> (public, uploaded by yz
+  9 Dec 2026; title/description/tags in
+  `~/workspace/hackathons/qnx/VIDEO.md`). The older sim-only
+  recording (100.5 s, <https://youtu.be/rPYdUuDvkgw>) is superseded.
 - Title: "qnxtest — On-Target Test Harness for QNX 8.0
   (QNX Global Hackathon)"
 - Tags: QNX, QNX 8.0, QNX SDP, test harness, TAP, JUnit,
   QEMU, embedded testing, CI
-- The video currently live on Devpost
-  (<https://youtu.be/rPYdUuDvkgw>) is the older sim-only recording
-  (100.5 s). Uploading the new video is yz's step; after upload,
-  update the Devpost video URL to the new link.
 
 ## Steps left for yz (submit on Devpost)
 
-1. DONE — video public at <https://youtu.be/rPYdUuDvkgw> (uploaded by yz
+1. DONE — video public at <https://youtu.be/2DHBjmrgmyw> (uploaded by yz
    9 Dec 2026; title/description/tags in `~/workspace/hackathons/qnx/VIDEO.md`).
 2. DONE — qemu end-to-end proof finished 9 Dec 2026: SDP 8.0
    baseline installed and activated, `run --backend qemu
@@ -169,10 +169,9 @@ skipped="0" errors="0"`. |
    status SUBMITTED, category **Developer Tooling & Host Tools**,
    repo <https://github.com/endg9/qnxtest>. Editable until
    **15 Dec 2026 14:00 ET (= 16 Dec 2026 02:00 WIB)**.
-4. NEW VIDEO — upload `qnxtest-demo-qemu.mp4` (103.8 s, QEMU 7/7 on
-   real QNX 8.0; file + metadata in `~/workspace/hackathons/qnx/`,
-   see VIDEO.md) and send the new link, so the Devpost video URL
-   can be updated from the old sim-only video.
+4. DONE — new QEMU video uploaded by yz 9 Dec 2026
+   (<https://youtu.be/2DHBjmrgmyw>, 103.8 s, 7/7 on real QNX 8.0);
+   Devpost video URL updated to the new link the same day.
 
 ## What is NOT yet proven (honest list)
 
@@ -180,9 +179,7 @@ skipped="0" errors="0"`. |
   the account (see README). GitHub Support ticket #5120021 was filed
   9 Dec 2026, awaiting GitHub's reply. The repo is complete and
   verified locally; CI is extra proof only, not a submission blocker.
-- The demo video live on Devpost (100.5 s) was recorded before the
-  SDP was installed, so it shows `doctor` reporting the SDP as
-  missing and only the `sim` backend. A re-recorded QEMU version
-  already exists (`qnxtest-demo-qemu.mp4`, 103.8 s, 7/7 on real
-  QNX 8.0) and is ready to upload; the Devpost video URL still
-  points at the old video until yz uploads the new one.
+- The demo video live on Devpost is the QEMU recording
+  (<https://youtu.be/2DHBjmrgmyw>, 103.8 s), showing `doctor` all OK
+  and 7/7 tests on real QNX 8.0 in QEMU. The older sim-only
+  recording (100.5 s) is superseded.
