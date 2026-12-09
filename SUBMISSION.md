@@ -135,19 +135,27 @@ proving the `test_ipc` deadlock fix) and `test_timer` 3/3 passed
 (`ClockTime` monotonic + realtime); JUnit `tests="7" failures="0"
 skipped="0" errors="0"`. |
 
-## Video — RECORDED 9 Dec 2026
+## Video — NEW QEMU recording, 9 Dec 2026 (NOT yet uploaded)
 
-- Real terminal recording (no AI video), **100.5 s** (< 3 minutes), no
-  copyrighted music. File: `~/workspace/hackathons/qnx/qnxtest-demo.mp4`
-  (1280x720, H.264, SHA-256
-  `b6a7fb9fc0112c28f6bfb757cab4ca90b46e782f9b2a155483de596d1cedbe62`).
-- Shows: `doctor` (missing SDP reported honestly) → `init` →
-  `check` → `run --backend sim` (TAP + JUnit) → unit tests 26/26.
+- Real terminal recording (no AI video), **103.8 s** (< 3 minutes),
+  no copyrighted music. File:
+  `~/workspace/hackathons/qnx/qnxtest-demo-qemu.mp4`
+  (1280x720, H.264, 24 fps, no audio, 1,928,996 bytes, SHA-256
+  `36f305e5f59424098312960bda8fd901009511a35703647f29ba4a07b8210438`).
+- Recorded from a fresh clone of main (`3fb2b87`); all 6 commands
+  exited 0. Shows: `doctor` (all checks OK) → `init` → `check` →
+  `run --backend qemu` (test_ipc 4/4, test_timer 3/3, RESULT: PASS
+  on real QNX 8.0 in QEMU) → JUnit grep (`tests="7" failures="0"
+  skipped="0" errors="0"`) → unit tests 26/26.
 - Title + description + tags ready in `~/workspace/hackathons/qnx/VIDEO.md`.
 - Title: "qnxtest — On-Target Test Harness for QNX 8.0
   (QNX Global Hackathon)"
 - Tags: QNX, QNX 8.0, QNX SDP, test harness, TAP, JUnit,
   QEMU, embedded testing, CI
+- The video currently live on Devpost
+  (<https://youtu.be/rPYdUuDvkgw>) is the older sim-only recording
+  (100.5 s). Uploading the new video is yz's step; after upload,
+  update the Devpost video URL to the new link.
 
 ## Steps left for yz (submit on Devpost)
 
@@ -157,19 +165,24 @@ skipped="0" errors="0"`. |
    baseline installed and activated, `run --backend qemu
    examples/demo` exits 0 with 7/7 tests passing on real QNX 8.0 in
    QEMU (see Backend status above). No longer a gap.
-3. On <https://qnx.devpost.com/>: "Enter a Submission", category
-   **Developer Tooling & Host Tools**, paste title/tagline/description
-   from this file, repo URL <https://github.com/endg9/qnxtest>,
-   video URL, submit before **15 Dec 2026 14:00 ET (= 16 Dec 2026
-   02:00 WIB)**.
+3. DONE — submitted to Devpost 9 Dec 2026: submission ID 1341835,
+   status SUBMITTED, category **Developer Tooling & Host Tools**,
+   repo <https://github.com/endg9/qnxtest>. Editable until
+   **15 Dec 2026 14:00 ET (= 16 Dec 2026 02:00 WIB)**.
+4. NEW VIDEO — upload `qnxtest-demo-qemu.mp4` (103.8 s, QEMU 7/7 on
+   real QNX 8.0; file + metadata in `~/workspace/hackathons/qnx/`,
+   see VIDEO.md) and send the new link, so the Devpost video URL
+   can be updated from the old sim-only video.
 
 ## What is NOT yet proven (honest list)
 
 - GitHub Actions CI has not run yet — blocked by a billing lock on
-  the account (see README). The repo is complete and verified
-  locally; CI is extra proof only, not a submission blocker.
-- The demo video (100.5 s, live) was recorded before the SDP was
-  installed, so it shows `doctor` reporting the SDP as missing and
-  only the `sim` backend. A re-recorded version with the qemu
-  end-to-end run would strengthen the submission; the current video
-  is still accurate about what it shows (sim flow + unit tests).
+  the account (see README). GitHub Support ticket #5120021 was filed
+  9 Dec 2026, awaiting GitHub's reply. The repo is complete and
+  verified locally; CI is extra proof only, not a submission blocker.
+- The demo video live on Devpost (100.5 s) was recorded before the
+  SDP was installed, so it shows `doctor` reporting the SDP as
+  missing and only the `sim` backend. A re-recorded QEMU version
+  already exists (`qnxtest-demo-qemu.mp4`, 103.8 s, 7/7 on real
+  QNX 8.0) and is ready to upload; the Devpost video URL still
+  points at the old video until yz uploads the new one.
